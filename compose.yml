@@ -5,7 +5,6 @@ x-rails: &rails
     context: .
     dockerfile: Dockerfile
   image: ryohi-local:rails7
-  platform: linux/amd64
   working_dir: /app
   init: true
 

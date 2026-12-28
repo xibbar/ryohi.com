@@ -1,4 +1,4 @@
-class CreateSchedules < ActiveRecord::Migration
+class CreateSchedules < ActiveRecord::Migration[4.2]
   def change
     create_table :schedules do |t|
       t.integer  :target_month_id
@@ -9,7 +9,7 @@ class CreateSchedules < ActiveRecord::Migration
       t.integer  :aily_allowance
       t.integer  :accommodation_charges
 
-      t.timestamps
+      t.timestamps null: true
     end
   end
 end

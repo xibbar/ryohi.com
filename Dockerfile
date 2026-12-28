@@ -1,5 +1,4 @@
 # Local development/test only: preserve rails_upgrade's Ruby version.
-# The old libv8/therubyracer gems require amd64; see compose.yml.
 FROM node:22-bullseye-slim AS node
 FROM ruby:3.0.0-buster
 
@@ -11,6 +10,8 @@ RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
  && gem install bundler -v 2.3.18 --no-document
 
 WORKDIR /app
+# Use system libraries because the ARM64 Nokogiri binary needs newer glibc.
+ENV BUNDLE_FORCE_RUBY_PLATFORM=true BUNDLE_BUILD__NOKOGIRI=--use-system-libraries BUNDLE_FROZEN=true
 ENV TZ=Asia/Tokyo
 COPY docker/entrypoint.sh /usr/local/bin/ryohi-entrypoint
 RUN chmod +x /usr/local/bin/ryohi-entrypoint

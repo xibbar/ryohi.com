@@ -5,9 +5,9 @@
   <%= t("#{@page_name}.comment") %>
 </div>
 
-<%= form_tag password_path, method: :post, class: 'form-horizontal' do %>
+<%= form_tag password_path, method: :post, class: 'mb-3' do %>
   <div class="form-group string required mb-2">
-    <%= label_tag :email, f(Password, :email), class: 'string required control-label' %>
+    <%= label_tag :email, f(Password, :email), class: 'string required form-label' %>
     <%= text_field_tag :email, '', class: 'form-control', placeholder: t("examples.password.email") %>
   </div>
 

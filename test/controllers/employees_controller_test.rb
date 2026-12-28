@@ -27,4 +27,12 @@ class EmployeesControllerTest < ActionController::TestCase
   #  get :edit, id: @employee.id, company_id: @company.id, format: 'js'
   #  assert_response :success
   #end
+
+  test "従業員名を変更して更新用JavaScriptを返す" do
+    patch :update, params: { company_id: @company.id, id: @employee.id,
+                            employee: { name: '更新後の氏名' }, format: :js }
+    assert_response :success
+    assert_equal '更新後の氏名', @employee.reload.name
+    assert_includes response.body, '更新後の氏名'
+  end
 end

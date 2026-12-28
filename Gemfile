@@ -11,29 +11,17 @@ gem 'pg'
 
 gem 'sorcery'
 gem 'kaminari'
-gem 'remotipart'
 gem 'jquery-rails'
-gem 'coffee-rails', '5.0.0'
 gem 'rabl'
 gem 'yajl-ruby', require: 'yajl'
 gem 'i18n-js'
 gem 'libxml-ruby'
-gem 'turbolinks'
-gem 'jquery-turbolinks'
 gem 'jbuilder'
 gem 'mail-iso-2022-jp'
 gem 'paranoia', '2.6.1'
 gem 'acts_as_list'
 
-gem 'less-rails'
-gem 'therubyracer'
-gem 'execjs'
-#gem 'twitter-bootstrap-rails'
-# gem 'twitter-bootstrap-rails', :git => 'https://github.com/seyhunak/twitter-bootstrap-rails.git', branch: 'bootstrap3'
 gem 'simple_form'
-
-gem 'momentjs-rails', '>= 2.9.0'
-gem 'bootstrap3-datetimepicker-rails', '~> 4.17.47'
 
 gem 'jsbundling-rails'
 
@@ -42,10 +30,8 @@ gem 'settingslogic'
 
 gem 'puma'
 
-gem 'sass-rails', '5.1.0'
-group :assets do
-  gem 'uglifier', '>= 1.3.0'
-end
+gem 'sprockets', '~> 3.7'
+gem 'sprockets-rails'
 
 group :test, :development do
   gem 'factory_bot_rails'

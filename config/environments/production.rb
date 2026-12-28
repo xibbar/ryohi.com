@@ -24,7 +24,8 @@ Ryohiseisan::Application.configure do
   # Apache or NGINX already handles this.
   config.public_file_server.enabled = true
 
-  config.assets.js_compressor = :uglifier
+  # esbuild minifies JavaScript in the production build.
+  config.assets.js_compressor = nil
 
   # Compress CSS using a preprocessor.
   # config.assets.css_compressor = :sass

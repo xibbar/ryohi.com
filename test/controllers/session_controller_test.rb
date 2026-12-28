@@ -37,4 +37,12 @@ class SessionControllerTest < ActionController::TestCase
     assert_response :success
     assert_equal response.content_type, 'application/pdf'
   end
+
+  test "ログイン画面のメニューとカルーセルがBootstrap 5の対象要素を参照する" do
+    get :new
+    assert_select 'button[data-bs-toggle="collapse"][data-bs-target="#Navbar"]'
+    assert_select '#Navbar.collapse.navbar-collapse', count: 1
+    assert_select '#topCarousel .carousel-item.active', count: 1
+    assert_select 'button[data-bs-target="#topCarousel"][data-bs-slide]', count: 2
+  end
 end

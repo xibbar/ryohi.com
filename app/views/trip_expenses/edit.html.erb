@@ -7,7 +7,7 @@
     </div>
   </div>
   <div class='card-body'>
-    <%= simple_form_for @trip_expense, url: schedule_trip_expense_path(@schedule, @trip_expense), method: :patch, class: 'form-horizontal' do |f| %>
+    <%= simple_form_for @trip_expense, url: schedule_trip_expense_path(@schedule, @trip_expense), method: :patch, class: 'mb-3' do |f| %>
       <%= render "trip_expense", f: f %>
     <% end %>
   </div>

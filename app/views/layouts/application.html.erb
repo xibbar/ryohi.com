@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ja">
   <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=Edge,chrome=1">
@@ -36,11 +36,6 @@
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/ja.js"></script>
 
-    <!-- Le HTML5 shim, for IE6-8 support of HTML elements -->
-    <!--[if lt IE 9]>
-    <script src="//cdnjs.cloudflare.com/ajax/libs/html5shiv/3.7.2/html5shiv.min.js" type="text/javascript"></script>
-    <![endif]-->
-    <%= javascript_include_tag "application", "data-turbo-track": "reload", defer: true %>
   </head>
   <body>
     <header class='hidden-print'>
@@ -51,7 +46,7 @@
           </button>
           <%= image_tag 'bag_b.png', class: 'd-inline-block', size: '40x40' %>
           <strong><%= link_to t('project.title'), root_path, class: 'navbar-brand' %></strong>
-          <div class="collapse navbar-collapse d-flex" id="navbarNavAltMarkup">
+          <div class="collapse navbar-collapse" id="Navbar">
             <% if logged_in? %>
               <ul class="navbar-nav">
                 <%= content_tag(:li, class: active_current_controller?("schedules")){link_to t('link.schedules'), schedules_path, class: 'nav-link'} %>
@@ -88,13 +83,13 @@
 
     <% if logged_in? && current_user.expired? %>
       <div class="container hidden-print">
-        <div class="panel panel-danger">
-          <div class="panel-heading">
+        <div class="card border-danger">
+          <div class="card-header">
             <h4>
               <%= t 'project.expired' %>
             </h4>
           </div>
-          <div class="panel-body">
+          <div class="card-body">
             <p>
             <%= t 'project.expired_message' %>
             </p>
@@ -104,7 +99,6 @@
     <% end %>
     <div class="container py-3 border-bottom">
       <span id='bodyFlash' class="hidden-print">
-        <%#= bootstrap_flash %>
         <%#= navigation %>
         <%= render 'layouts/flash' %>
       </span>

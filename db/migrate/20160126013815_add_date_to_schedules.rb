@@ -1,4 +1,4 @@
-class AddDateToSchedules < ActiveRecord::Migration
+class AddDateToSchedules < ActiveRecord::Migration[4.2]
   def up
     add_column :schedules, :date, :date
     add_column :schedules, :employee_id, :integer

@@ -3,7 +3,7 @@
 </div>
 
 
-<%= simple_form_for @user, url: update_prefecture_user_path( @user ), method: :patch, class: 'form-horizontal' do |f| %>
+<%= simple_form_for @user, url: update_prefecture_user_path( @user ), method: :patch, class: 'mb-3' do |f| %>
   <%= f.input :prefecture, collection: Setting.prefectures %>
   <%= enter_convert t("examples.user.prefecture") %>
 

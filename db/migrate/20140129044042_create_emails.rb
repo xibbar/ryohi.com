@@ -1,4 +1,4 @@
-class CreateEmails < ActiveRecord::Migration
+class CreateEmails < ActiveRecord::Migration[4.2]
   def change
     create_table :emails do |t|
       t.integer  :company_id
@@ -6,7 +6,7 @@ class CreateEmails < ActiveRecord::Migration
       t.string   :email
       t.datetime :deleted_at
 
-      t.timestamps
+      t.timestamps null: true
     end
   end
 end

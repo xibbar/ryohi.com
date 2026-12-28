@@ -1,4 +1,4 @@
-class SorceryUserActivation < ActiveRecord::Migration
+class SorceryUserActivation < ActiveRecord::Migration[4.2]
   def self.up
     add_column :companies, :state, :string, :default => nil
     add_column :companies, :activation_token, :string, :default => nil

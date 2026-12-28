@@ -34,7 +34,7 @@
         <td><%= number_with_delimiter trip_expense.price %><%=t 'yen' %></td>
         <td class='hidden-print'>
           <%= link_to add_template_schedule_trip_expense_path(@schedule, trip_expense), data: { confirm: t('add_confirm') }, title: t('button.titles.add_template'), class: 'btn btn-info btn-sm' do %>
-            <%= content_tag(:i, t("button.add_template"),class: 'glyphicon glyphicon-save') -%>
+            <%= t("button.add_template") -%>
           <% end %>
           <%= link_to t('link.edit'), edit_schedule_trip_expense_path(@schedule, trip_expense), class: 'btn btn-warning btn-sm' %>
           <%= link_to t('link.destroy'), schedule_trip_expense_path(@schedule, trip_expense), method: :delete, confirm: t('Are you sure?'), class: 'btn btn-danger btn-sm' %>

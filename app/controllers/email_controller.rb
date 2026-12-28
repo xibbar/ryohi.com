@@ -20,7 +20,7 @@ class EmailController < ApplicationController
   end
 
   def activate
-    current_user.update_attributes(email: @email.email)
+    current_user.update(email: @email.email)
     @email.destroy
     redirect_to target_months_path, notice: t('notice.update', model_name: f(Email))
   end

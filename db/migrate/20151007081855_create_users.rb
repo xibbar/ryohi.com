@@ -1,4 +1,4 @@
-class CreateUsers < ActiveRecord::Migration
+class CreateUsers < ActiveRecord::Migration[4.2]
   def change
     create_table :users do |t|
       t.string    :login,                           null: false  # if you use another field as a username, for example email, you can safely remove this field.
@@ -14,7 +14,7 @@ class CreateUsers < ActiveRecord::Migration
       t.timestamp :reset_password_email_sent_at,    default: nil
       t.string    :login_key
 
-      t.timestamps
+      t.timestamps null: true
     end
 
     add_index :users, :activation_token

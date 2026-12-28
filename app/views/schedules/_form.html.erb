@@ -11,11 +11,11 @@
     end
   }, input_html: {class: "employee_selection"}, wrapper: :horizontal_collection %>
 
-  <div class="row form-group radio_buttons optional schedule_daily_allowance_id<%=" has-error mb-2" if @schedule.errors[:daily_allowance_id].any?%>" id="daily_allowances">
+  <div class="row form-group radio_buttons optional schedule_daily_allowance_id<%=" is-invalid mb-2" if @schedule.errors[:daily_allowance_id].any?%>" id="daily_allowances">
     <%= render "daily_allowances", {daily_allowances: current_user.employees.find(@schedule.employee_id).company.daily_allowances, daily_allowance_id: @schedule.daily_allowance_id, f: f} if @schedule.employee_id %> 
   </div>
 
-  <div class="row form-group radio_buttons optional schedule_accommodation_charge_id<%=" has-error mb-2" if @schedule.errors[:accommodation_charge_id].any?%>" id="accommodation_charges">
+  <div class="row form-group radio_buttons optional schedule_accommodation_charge_id<%=" is-invalid mb-2" if @schedule.errors[:accommodation_charge_id].any?%>" id="accommodation_charges">
     <% if @schedule.accommodation_charge_id_required? %>
     <%= render "accommodation_charges", {accommodation_charges: current_user.employees.find(@schedule.employee_id).company.accommodation_charges, accommodation_charge_id: @schedule.accommodation_charge_id} if @schedule.employee_id %> 
     <% end %>
@@ -26,34 +26,4 @@
 
 <script>
   flatpickr(document.getElementById("schedule_date"), {'locale': 'ja'});
-/*$(".form_datetime").datetimepicker({
-  locale: "ja",
-  format: "YYYY-MM-DD",
-  sideBySide: true
-});*/
-/*$(".employee_selection").change(function(){
-  $.post(
-    '<%=daily_allowances_schedules_path%>',
-    {employee_id: $(this).val(), daily_allowance_id: '<%=@schedule.daily_allowance_id%>'}
-  );
-  $.post(
-    '<%=accommodation_charges_schedules_path%>',
-    {employee_id: $(this).val(), accommodation_charge_id: '<%=@schedule.accommodation_charge_id%>', days: $('#schedule_days').val()}
-  );
-
-});
-$("#schedule_days").change(function(){
-  $.post(
-    '<%=daily_allowances_schedules_path%>',
-    {employee_id: $('input[name="schedule[employee_id]"]:checked').val(), daily_allowance_id: '<%=@schedule.daily_allowance_id%>'}
-  );
-  $.post(
-    '<%=accommodation_charges_schedules_path%>',
-    {employee_id: $('input[name="schedule[employee_id]"]:checked').val(), accommodation_charge_id: '<%=@schedule.accommodation_charge_id%>', days: $(this).val()}
-  );
-  $('input[name=lang]:checked').val()
-});
-$("input[type='radio']:disabled").each(function(){
-  $(this).closest('label').addClass('text-muted');
-})*/
 </script>

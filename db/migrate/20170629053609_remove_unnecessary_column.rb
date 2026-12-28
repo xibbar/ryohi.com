@@ -1,4 +1,4 @@
-class RemoveUnnecessaryColumn < ActiveRecord::Migration
+class RemoveUnnecessaryColumn < ActiveRecord::Migration[4.2]
   def change
     remove_column :employees, :daily_allowance
     remove_column :employees, :accommodation_charges

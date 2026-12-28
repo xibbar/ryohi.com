@@ -3,7 +3,7 @@
 <p><%= enter_convert t('.top') %></p>
 
 <div class="container">
-  <%= simple_form_for @user, html: {class: 'form-horizontal'}, wrapper: :horizontal_form do |f| %>
+  <%= simple_form_for @user, html: {class: 'mb-3'}, wrapper: :horizontal_form do |f| %>
     <%= f.input :login, placeholder: t('examples.user.login') %>
     <%= f.input :name, placeholder: t("examples.user.name") %>
     <%= f.input :password, placeholder: t("examples.user.password") %>

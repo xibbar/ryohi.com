@@ -1,4 +1,4 @@
-<div class='panel-body mb-3'>
+<div class='card-body mb-3'>
   <div class='row form-group select'>
     <label class='string col-sm-3 col-form-label'><%= t 'label.select_template' %></label>
     <div class='col-sm-9'>
@@ -17,7 +17,7 @@
   <%= button_tag t('divide_2'), onclick: "var price=parseInt($('#trip_expense_price').val()/2); $('#trip_expense_price').val(price); return false", class: 'btn btn-warning btn-sm'%>
   </div>
 </div>
-<div class='panel-footer'>
+<div class='card-footer'>
   <%= f.button :submit, class: 'btn-success' %>
   <%= link_to t('link.back'), schedule_path(@schedule), class: 'btn btn-secondary'%>
 </div>

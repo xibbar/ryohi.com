@@ -1,4 +1,4 @@
-class CreateExpenseTemplates < ActiveRecord::Migration
+class CreateExpenseTemplates < ActiveRecord::Migration[4.2]
   def change
     create_table :expense_templates do |t|
       t.integer :employee_id
@@ -8,7 +8,7 @@ class CreateExpenseTemplates < ActiveRecord::Migration
       t.string  :way
       t.integer :price
 
-      t.timestamps
+      t.timestamps null: true
     end
   end
 end

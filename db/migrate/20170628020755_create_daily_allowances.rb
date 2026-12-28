@@ -1,4 +1,4 @@
-class CreateDailyAllowances < ActiveRecord::Migration
+class CreateDailyAllowances < ActiveRecord::Migration[4.2]
   def up
     create_table :daily_allowances do |t|
       t.integer :company_id
@@ -8,7 +8,7 @@ class CreateDailyAllowances < ActiveRecord::Migration
       t.integer :return_day_allowance
       t.integer :position
 
-      t.timestamps
+      t.timestamps null: true
     end
     Employee.all.each do |e|
       if e.company.daily_allowance

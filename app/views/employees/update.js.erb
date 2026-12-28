@@ -8,6 +8,6 @@ if(update_alerts){
   }
 }
 
-document.getElementById('employee_<%= @employee.id %>').innerHTML = "<%=j render 'employee', employee: @employee %>";
+document.getElementById('employee_<%= @employee.id %>').outerHTML = "<%=j render 'employee', employee: @employee %>";
 
 document.getElementById('bodyFlash').innerHTML = "<%=j render 'layouts/flash' %>";

@@ -40,7 +40,7 @@ Ryohiseisan::Application.configure do
 
   config.action_mailer.default_url_options = {host: 'localhost', port: 3900}
 
-  config.action_mailer.delivery_method = ENV['RYOHI_DOCKER'] == '1' ? :test : :smtp
+  config.action_mailer.delivery_method = ENV['RYOHI_DOCKER'] == '1' ? :file : :smtp
   config.action_mailer.smtp_settings = {
     address:              'ryohi.sakura.ne.jp',
     port:                 587,

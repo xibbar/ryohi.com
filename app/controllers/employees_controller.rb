@@ -28,7 +28,7 @@ class EmployeesController < ApplicationController
 
   def update
     @employee = @company.employees.find(params[:id])
-    if @employee.update_attributes( employee_params )
+    if @employee.update( employee_params )
       flash[:notice] = t('notice.update', model_name: f(Employee))
     else
       flash[:alert] = t('alert.cant_save')

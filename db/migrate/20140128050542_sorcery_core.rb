@@ -1,4 +1,4 @@
-class SorceryCore < ActiveRecord::Migration
+class SorceryCore < ActiveRecord::Migration[4.2]
   def self.up
     create_table :companies do |t|
       t.string :login,            :null => false  # if you use another field as a username, for example email, you can safely remove this field.
@@ -7,7 +7,7 @@ class SorceryCore < ActiveRecord::Migration
       t.string :salt,             :default => nil
       t.string :name
 
-      t.timestamps
+      t.timestamps null: true
     end
   end
 

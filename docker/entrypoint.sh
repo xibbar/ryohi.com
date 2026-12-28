@@ -8,14 +8,13 @@ case "${RAILS_ENV:-}:${DATABASE_URL:-}" in
   *) echo "Refusing to run outside the isolated local database configuration." >&2; exit 1 ;;
 esac
 
-# Gemfile.lock currently lists only macOS. Resolve the Linux platform on first run.
-bundle _2.3.18_ lock --add-platform x86_64-linux
+# Build Nokogiri against the image libraries on both Linux architectures.
 bundle _2.3.18_ check || bundle _2.3.18_ install --jobs 4 --retry 3
 
 case "${1:-web}" in
   web)
     [ "$RAILS_ENV" = development ] || exit 1
-    npm ci --legacy-peer-deps --no-audit --no-fund
+    npm ci --no-audit --no-fund
     npm run build-dev
     bundle exec rails db:prepare
     rm -f tmp/pids/server.pid
@@ -23,7 +22,7 @@ case "${1:-web}" in
     ;;
   test)
     [ "$RAILS_ENV" = test ] || exit 1
-    npm ci --legacy-peer-deps --no-audit --no-fund
+    npm ci --no-audit --no-fund
     npm run build-dev
     bundle exec rails db:prepare
     exec bundle exec rake test

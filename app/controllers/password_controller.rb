@@ -27,7 +27,7 @@ class PasswordController < ApplicationController
   end
 
   def update
-    if @user.update_attributes( params[:user].permit(:password, :password_confirmation) )
+    if @user.update( params[:user].permit(:password, :password_confirmation) )
       @password.destroy
       redirect_to root_path, notice: t('notice.update', model_name: f(Password))
     else
