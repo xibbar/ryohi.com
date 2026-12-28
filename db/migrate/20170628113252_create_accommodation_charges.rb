@@ -6,7 +6,7 @@ class CreateAccommodationCharges < ActiveRecord::Migration
       t.integer :amount
       t.integer :position
 
-      t.timestamps
+      t.timestamps null: true
     end
     Employee.all.each do |e|
       AccommodationCharge.create!(name: "#{e.name}の宿泊費", company: e.company, amount: e.accommodation_charges)

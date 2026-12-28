@@ -5,7 +5,7 @@ class CreateBridges < ActiveRecord::Migration
       t.integer  :position
       t.integer  :target_company_id
 
-      t.timestamps
+      t.timestamps null: true
     end
   end
 end

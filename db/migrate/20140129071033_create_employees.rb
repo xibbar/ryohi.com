@@ -7,7 +7,7 @@ class CreateEmployees < ActiveRecord::Migration
       t.integer  :accommodation_charges
       t.datetime :deleted_at
 
-      t.timestamps
+      t.timestamps null: true
     end
   end
 end

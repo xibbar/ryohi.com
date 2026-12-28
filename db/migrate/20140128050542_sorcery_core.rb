@@ -7,7 +7,7 @@ class SorceryCore < ActiveRecord::Migration
       t.string :salt,             :default => nil
       t.string :name
 
-      t.timestamps
+      t.timestamps null: true
     end
   end
 

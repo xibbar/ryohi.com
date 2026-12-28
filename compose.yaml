@@ -1,0 +1,38 @@
+name: ryohi
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ryohi
+      POSTGRES_PASSWORD: localdev
+      POSTGRES_DB: ryohiseisan_development
+      # Ruby 2.3's bundled libpq predates SCRAM.
+      POSTGRES_INITDB_ARGS: "--auth-host=md5"
+      POSTGRES_HOST_AUTH_METHOD: md5
+    command: ["postgres", "-c", "password_encryption=md5"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ryohi -d ryohiseisan_development"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  web:
+    platform: linux/amd64
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: ryohi
+      PGPASSWORD: localdev
+      RYOHI_DOCKER: "1"
+      TZ: Asia/Tokyo
+    volumes:
+      - .:/app
+    ports:
+      - "127.0.0.1:3030:3030"
+    command: sh -ec 'bundle exec rake db:migrate && exec bundle exec rails server webrick -b 0.0.0.0 -p 3030 -P /tmp/ryohi.pid'
+volumes:
+  pgdata:
