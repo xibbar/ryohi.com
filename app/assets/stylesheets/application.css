@@ -1,0 +1,37 @@
+/*
+ *= require bootstrap.min
+ *= require_self
+ */
+
+#ryohikitei {
+  background-color: #6edff6;
+}
+
+.text-explain {
+  color: var(--bs-info-text-emphasis);
+}
+
+.text-yellow700{
+  color: var(--bs-warning-text-emphasis);
+}
+
+#signup_btn {
+  color: white;
+  background-color: #3d8bfd;
+}
+
+.navbar-nav li {
+  padding: 3px 7px;
+}
+
+.navbar-nav li.active {
+  background-color: var(--bs-gray-300);
+}
+
+.release_note {
+  color: #ca6510;
+}
+
+.print-off {
+  display: none;
+}

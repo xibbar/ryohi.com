@@ -1,0 +1,2 @@
+document.getElementById('<%= dom_id @user %>').outerHTML = "<%= j render 'user', user: @user %>";
+document.getElementById('bodyFlash').innerHTML = "<%= j render 'layouts/flash' %>";

@@ -3,9 +3,9 @@ FactoryBot.define do
     sequence(:login){|n|"user#{n}"}
     sequence(:email){|n|"user#{n}@example.com"}
     sequence(:name){|n|"User #{n}"}
-    state { "active" }
-    prefecture { "福島県" }
-    password { "password1234" }
+    state {"active"}
+    prefecture {"福島県"}
+    password {"password1234"}
   end
   factory :company do
     sequence(:name){|n|"company#{n}"}
@@ -16,27 +16,37 @@ FactoryBot.define do
     company
   end
   factory :schedule do
+    destination {'北都銀行仙台支店'}
+    business {'資金移動'}
+    date {Date.new(2023,1,10)}
+    employee
     daily_allowance { association(:daily_allowance, company: employee.company) }
     accommodation_charge { association(:accommodation_charge, company: employee.company) if days > 1 }
     days { 1 }
-    destination { '北都銀行仙台支店' }
-    business { '資金移動' }
-    date { Date.new(2016,1,10) }
-    employee
+
+    trait :one_day do
+      days {1}
+    end
+    trait :accommodation do
+      days {2}
+    end
+    factory :one_day_schedule, traits: [:one_day]
+    factory :accommodation_schedule, traits: [:accommodation]
   end
   factory :trip_expense do
-    section { '福島ー仙台' }
-    way { '新幹線' }
-    round { true }
-    price { 8500 }
+    sequence(:section){|n| "福島ー仙台#{n}"}
+    way {'新幹線'}
+    round {true}
+    price {8500}
     schedule
   end
   factory :expense_template do
-    employee
-    section { '福島ー仙台' }
-    way { '新幹線' }
-    round { true }
-    price { 8500 }
-    schedule
+    #employee
+    company
+    sequence(:section) {|n| "福島ー東京#{n}"}
+    way {'新幹線'}
+    round {true}
+    price {8500}
+    #schedule
   end
 end

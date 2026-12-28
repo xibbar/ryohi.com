@@ -1,4 +1,4 @@
-class RemoveAnyColumnFromCompanies < ActiveRecord::Migration
+class RemoveAnyColumnFromCompanies < ActiveRecord::Migration[4.2]
   def up
     remove_column :companies, :login_key
     remove_column :companies, :reset_password_email_sent_at

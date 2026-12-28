@@ -1,0 +1,13 @@
+{
+  "name": "ryohi.com",
+  "dependencies": {
+    "@popperjs/core": "^2.11.8",
+    "bootstrap": "^5.3.0",
+    "esbuild": "^0.17.19"
+  },
+  "scripts": {
+    "build": "esbuild app/javascript/application.js --bundle --outfile=app/assets/builds/ryohi.js --minify",
+    "build-dev": "esbuild app/javascript/application.js --bundle --outfile=app/assets/builds/ryohi.js",
+    "watch": "esbuild app/javascript/application.js --bundle --outfile=app/assets/builds/ryohi.js --watch"
+  }
+}

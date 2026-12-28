@@ -1,5 +1,5 @@
 # アカウントをCompanyからUserに切り替えるのに情報をコピーする
-class CopyAuthoritiesToUsers < ActiveRecord::Migration
+class CopyAuthoritiesToUsers < ActiveRecord::Migration[4.2]
   def up
     ActiveRecord::Base.transaction do
       add_column :companies, :user_id, :integer

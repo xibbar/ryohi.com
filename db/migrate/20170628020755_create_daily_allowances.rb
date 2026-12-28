@@ -1,4 +1,4 @@
-class CreateDailyAllowances < ActiveRecord::Migration
+class CreateDailyAllowances < ActiveRecord::Migration[4.2]
   def up
     create_table :daily_allowances do |t|
       t.integer :company_id

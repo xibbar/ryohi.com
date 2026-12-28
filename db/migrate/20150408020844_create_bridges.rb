@@ -1,4 +1,4 @@
-class CreateBridges < ActiveRecord::Migration
+class CreateBridges < ActiveRecord::Migration[4.2]
   def change
     create_table :bridges do |t|
       t.integer  :company_id

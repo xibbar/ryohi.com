@@ -1,4 +1,4 @@
-class CreateTripExpenses < ActiveRecord::Migration
+class CreateTripExpenses < ActiveRecord::Migration[4.2]
   def change
     create_table :trip_expenses do |t|
       t.integer  :schedule_id

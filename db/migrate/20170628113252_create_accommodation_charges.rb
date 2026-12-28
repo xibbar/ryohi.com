@@ -1,4 +1,4 @@
-class CreateAccommodationCharges < ActiveRecord::Migration
+class CreateAccommodationCharges < ActiveRecord::Migration[4.2]
   def up
     create_table :accommodation_charges do |t|
       t.integer :company_id

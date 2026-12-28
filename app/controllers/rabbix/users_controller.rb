@@ -13,11 +13,12 @@ class Rabbix::UsersController < Rabbix::ApplicationController
   end
 
   def update_staff_restrict
-    unless @user.update_attributes( params.require( :user ).permit( :staff_restrict ) )
-      flash[:alert] = t('alert.cant_save')
+    unless @user.update( params.require( :user ).permit( :staff_restrict ) )
+      flash.now[:alert] = t('alert.cant_save')
       render 'show_alert', locals: { form_name: "edit_user_#{ @user.id }", render_file: "staff_restrict_form" }
+    else
+      flash.now[:notice] = t('notice.update', model_name: f( User, :staff_restrict ))
     end
-    flash[:notice] = t('notice.update', model_name: f( User, :staff_restrict ))
   end
 
   def edit_expires
@@ -27,9 +28,9 @@ class Rabbix::UsersController < Rabbix::ApplicationController
     @user.attributes = params.require( :user ).permit( :expires_at )
     if @user.valid?
       @user.update_attribute( :expires_at, @user.expires_at.try( :end_of_month ) )
-      flash[:notice] = t('notice.update', model_name: f( User, :expires_at ))
+      flash.now[:notice] = t('notice.update', model_name: f( User, :expires_at ))
     else
-      flash[:alert] = t('alert.cant_save')
+      flash.now[:alert] = t('alert.cant_save')
       render 'show_alert', locals: { form_name: "expires_form_#{ @user.id }", render_file: "expires_form" }
     end
   end

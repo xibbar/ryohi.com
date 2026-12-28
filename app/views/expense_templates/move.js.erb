@@ -1,0 +1,3 @@
+<% [@expense_template, @target].each do |item| %>
+document.getElementById('<%= item.position %>').outerHTML = "<%= j render 'expense_template', expense_template: item %>";
+<% end %>

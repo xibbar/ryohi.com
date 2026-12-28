@@ -1,15 +1,19 @@
-# Download locked gems with modern TLS, independently of Ruby 2.3's OpenSSL.
-FROM --platform=$BUILDPLATFORM curlimages/curl:8.12.1 AS gems
-WORKDIR /tmp
-COPY Gemfile.lock .
-RUN mkdir cache && cd cache && \
-    { echo bundler-1.17.3; awk '/^    [^ ]+ [(]/ {gsub(/[()]/,"",$2); print $1 "-" $2 ($1=="libv8" ? "-x86_64-linux" : "")}' ../Gemfile.lock; } \
-    | xargs -P 8 -n 1 sh -ec 'curl -fsSL --retry 4 -O "https://rubygems.org/gems/$1.gem"' sh
+# Local development/test only: preserve rails_upgrade's Ruby version.
+FROM node:22-bullseye-slim AS node
+FROM ruby:3.0.0-buster
 
-FROM ruby:2.3.8
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+COPY --from=node /usr/local/lib/node_modules /usr/local/lib/node_modules
+RUN ln -s /usr/local/lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+ && ln -s /usr/local/lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
+ && node --version \
+ && gem install bundler -v 2.3.18 --no-document
+
 WORKDIR /app
-COPY Gemfile Gemfile.lock ./
-COPY --from=gems /tmp/cache vendor/cache
-RUN gem install --local --no-document vendor/cache/bundler-1.17.3.gem && \
-    bundle _1.17.3_ config build.nokogiri --use-system-libraries && \
-    bundle _1.17.3_ install --local --jobs 4 --frozen
+# Use system libraries because the ARM64 Nokogiri binary needs newer glibc.
+ENV BUNDLE_FORCE_RUBY_PLATFORM=true BUNDLE_BUILD__NOKOGIRI=--use-system-libraries BUNDLE_FROZEN=true
+ENV TZ=Asia/Tokyo
+COPY docker/entrypoint.sh /usr/local/bin/ryohi-entrypoint
+RUN chmod +x /usr/local/bin/ryohi-entrypoint
+ENTRYPOINT ["/usr/local/bin/ryohi-entrypoint"]
+CMD ["web"]
