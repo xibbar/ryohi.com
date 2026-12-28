@@ -7,7 +7,7 @@ class CreateTripExpenses < ActiveRecord::Migration
       t.string   :way
       t.integer  :price
 
-      t.timestamps
+      t.timestamps null: true
     end
   end
 end

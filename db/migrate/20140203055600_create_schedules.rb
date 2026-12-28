@@ -9,7 +9,7 @@ class CreateSchedules < ActiveRecord::Migration
       t.integer  :aily_allowance
       t.integer  :accommodation_charges
 
-      t.timestamps
+      t.timestamps null: true
     end
   end
 end

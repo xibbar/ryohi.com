@@ -6,7 +6,7 @@ class CreateEmails < ActiveRecord::Migration
       t.string   :email
       t.datetime :deleted_at
 
-      t.timestamps
+      t.timestamps null: true
     end
   end
 end

@@ -8,7 +8,7 @@ class CreateDailyAllowances < ActiveRecord::Migration
       t.integer :return_day_allowance
       t.integer :position
 
-      t.timestamps
+      t.timestamps null: true
     end
     Employee.all.each do |e|
       if e.company.daily_allowance

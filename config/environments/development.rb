@@ -26,7 +26,7 @@ Ryohiseisan::Application.configure do
   # This option may cause significant delays in view rendering with a large
   # number of complex assets.
   config.assets.debug = true
-  config.action_mailer.delivery_method = :smtp
+  config.action_mailer.delivery_method = ENV["RYOHI_DOCKER"] == "1" ? :file : :smtp
   config.action_mailer.smtp_settings = {
     address:              'ryohi.sakura.ne.jp',
     port:                 587,

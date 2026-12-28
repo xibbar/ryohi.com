@@ -1,47 +1,48 @@
 require 'test_helper'
 
 class ScheduleTest < ActiveSupport::TestCase
-  test "日帰り日当なしの場合1日" do
-    employee = create(:employee, daily_allowance: 1500, accommodation_charges: 5000 )
-    schedule = create(:schedule, employee: employee, days: 1)
-    assert {schedule.daily_allowance == 0}
-    assert {schedule.accommodation_charges ==0}
+  def create_trip(days, one_day_allowance)
+    employee = create(:employee)
+    allowance = create(:daily_allowance, company: employee.company,
+                        one_day_allowance: one_day_allowance)
+    create(:schedule, employee: employee, days: days, daily_allowance: allowance)
   end
+
+  test "日帰り日当なしの場合1日" do
+    schedule = create_trip(1, 0)
+    assert_equal 0, schedule.daily_allowance_amount
+    assert_equal 0, schedule.accommodation_charge_amount
+  end
+
   test "日帰り日当なしの場合2日" do
-    employee = create(:employee, daily_allowance: 1500, accommodation_charges: 5000 )
-    schedule = create(:schedule, employee: employee, days: 2)
-    assert {schedule.daily_allowance == 3000}
-    assert {schedule.accommodation_charges == 5000}
+    schedule = create_trip(2, 0)
+    assert_equal 3000, schedule.daily_allowance_amount
+    assert_equal 5000, schedule.accommodation_charge_amount
   end
 
   test "日帰り日当ありの場合1日" do
-    company = create(:company)
-    company.update_attributes(daily_allowance: true)
-    employee = create(:employee, company: company, daily_allowance: 1500, accommodation_charges: 5000 )
-    schedule = create(:schedule, employee: employee, days: 1)
-    assert {schedule.daily_allowance == 1500}
-    assert {schedule.accommodation_charges == 0}
+    schedule = create_trip(1, 1500)
+    assert_equal 1500, schedule.daily_allowance_amount
+    assert_equal 0, schedule.accommodation_charge_amount
   end
+
   test "日帰り日当ありの場合2日" do
-    company = create(:company)
-    company.update_attributes(daily_allowance: true)
-    employee = create(:employee, company: company, daily_allowance: 1500, accommodation_charges: 5000 )
-    schedule = create(:schedule, employee: employee, days: 2)
-    assert {schedule.daily_allowance == 3000}
-    assert {schedule.accommodation_charges == 5000}
+    schedule = create_trip(2, 1500)
+    assert_equal 3000, schedule.daily_allowance_amount
+    assert_equal 5000, schedule.accommodation_charge_amount
   end
+
   test "旅費の登録2日" do
-    company = create(:company)
-    company.update_attributes(daily_allowance: true)
-    employee = create(:employee, company: company, daily_allowance: 1500, accommodation_charges: 5000 )
-    schedule = create(:schedule, employee: employee, days: 2)
+    schedule = create_trip(2, 1500)
     trip_expense = create(:trip_expense, schedule: schedule)
-    assert {schedule.daily_allowance == 3000}
-    assert {schedule.accommodation_charges == 5000}
-    assert {trip_expense.price == 8500}
-    assert {schedule.total == 16500}
-    assert {employee.expense_templates.count == 0}
-    trip_expense.add_template
-    assert {employee.expense_templates.count == 1}
+    assert_equal 3000, schedule.daily_allowance_amount
+    assert_equal 5000, schedule.accommodation_charge_amount
+    assert_equal 8500, trip_expense.price
+    assert_equal 16500, schedule.total
+    templates = schedule.employee.company.expense_templates
+    assert_equal 0, templates.count
+    assert trip_expense.add_template
+    assert_equal 1, templates.count
+    assert_equal 8500, templates.first.price
   end
 end

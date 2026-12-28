@@ -14,7 +14,7 @@ class CreateUsers < ActiveRecord::Migration
       t.timestamp :reset_password_email_sent_at,    default: nil
       t.string    :login_key
 
-      t.timestamps
+      t.timestamps null: true
     end
 
     add_index :users, :activation_token
