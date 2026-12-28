@@ -9,13 +9,10 @@ FactoryBot.define do
   end
   factory :company do
     sequence(:name){|n|"company#{n}"}
-    #daily_allowance {false}
     user
   end
   factory :employee do
     sequence(:name){|n|"Employee #{n}"}
-    #daily_allowance {2000}
-    #accommodation_charges {8000}
     company
   end
   factory :schedule do
@@ -23,9 +20,9 @@ FactoryBot.define do
     business {'資金移動'}
     date {Date.new(2023,1,10)}
     employee
-    daily_allowance
-    accommodation_charge
-    #days {1}
+    daily_allowance { association(:daily_allowance, company: employee.company) }
+    accommodation_charge { association(:accommodation_charge, company: employee.company) if days > 1 }
+    days { 1 }
 
     trait :one_day do
       days {1}

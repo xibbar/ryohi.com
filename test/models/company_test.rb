@@ -6,7 +6,7 @@ class CompanyTest < ActiveSupport::TestCase
     rabbix = create(:company, user: user, name: 'ラビックス')
     assert {rabbix.name == "ラビックス"}
     prompt = create(:company, user: user, name: 'プロンプト')
-    assert {prompt.name = "プロンプト"}
+    assert_equal "プロンプト", prompt.reload.name
   end
 
   test 'should associate user' do
