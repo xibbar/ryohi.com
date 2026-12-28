@@ -1,0 +1,88 @@
+name: ryohi-development
+
+x-rails: &rails
+  build:
+    context: .
+    dockerfile: Dockerfile
+  image: ryohi-local:rails7
+  platform: linux/amd64
+  working_dir: /app
+  init: true
+
+services:
+  web:
+    <<: *rails
+    environment:
+      RAILS_ENV: development
+      RYOHI_DOCKER: "1"
+      DATABASE_URL: postgresql://ryohi:local-only@db:5432/ryohiseisan_development
+    volumes:
+      - .:/app
+      - gems:/usr/local/bundle
+      - node_modules:/app/node_modules
+    ports:
+      - "127.0.0.1:3900:3900"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [development]
+    command: ["web"]
+
+  db:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: ryohi
+      POSTGRES_PASSWORD: local-only
+      POSTGRES_DB: ryohiseisan_development
+    volumes:
+      - development_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ryohi -d ryohiseisan_development"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+    networks: [development]
+
+  test:
+    <<: *rails
+    profiles: ["test"]
+    environment:
+      RAILS_ENV: test
+      RYOHI_DOCKER: "1"
+      DATABASE_URL: postgresql://ryohi_test:local-test-only@test-db:5432/ryohiseisan_test
+    volumes:
+      - .:/app
+      - test_gems:/usr/local/bundle
+      - test_node_modules:/app/node_modules
+    depends_on:
+      test-db:
+        condition: service_healthy
+    networks: [test]
+    command: ["test"]
+
+  test-db:
+    image: postgres:15
+    profiles: ["test"]
+    environment:
+      POSTGRES_USER: ryohi_test
+      POSTGRES_PASSWORD: local-test-only
+      POSTGRES_DB: ryohiseisan_test
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ryohi_test -d ryohiseisan_test"]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+    networks: [test]
+
+networks:
+  development:
+  test:
+
+volumes:
+  gems:
+  node_modules:
+  development_db:
+  test_gems:
+  test_node_modules:

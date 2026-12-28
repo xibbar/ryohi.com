@@ -1,0 +1,27 @@
+name: Docker development tests
+on:
+  push:
+    branches: [docker-development]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check Compose configuration
+        run: docker compose --profile test config --quiet
+      - name: Run existing test suite
+        run: docker compose --profile test run --rm --build test
+      - name: Save coverage if generated
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: simplecov
+          path: coverage/
+          if-no-files-found: ignore
+      - name: Stop local containers
+        if: always()
+        run: docker compose --profile test down
