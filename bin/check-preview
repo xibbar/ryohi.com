@@ -1,0 +1,19 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+source "$HOME/.config/ryohi/preview.env"
+ssh -F deploy/ssh_config -i "${RYOHI_SSH_KEY:-$HOME/.ssh/id_ecdsa}" -o BatchMode=yes "ubuntu@$RYOHI_VPS_IP" 'bash -se' <<'REMOTE'
+set -euo pipefail
+docker port kamal-proxy 80/tcp | grep -Fx '127.0.0.1:18080'
+test -z "$(docker port ryohi-preview-db)"
+base=http://127.0.0.1:18080
+test "$(curl -fsS --max-time 15 "$base/up")" = ok
+page=$(curl -fsS --max-time 15 "$base/")
+grep -q 'name="login"' <<<"$page"
+for ext in css js; do
+  asset=$(grep -Eo "/assets/application-[a-f0-9]+\\.$ext" <<<"$page" | head -1)
+  curl -fsS --max-time 15 -o /dev/null "$base$asset"
+  echo "OK $asset"
+done
+REMOTE
+bin/preview-kamal app exec --reuse 'bundle exec rails db:abort_if_pending_migrations'

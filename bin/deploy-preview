@@ -1,0 +1,19 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+source "$HOME/.config/ryohi/preview.env"
+[[ "$RYOHI_VPS_IP" =~ ^[0-9]+(\.[0-9]+){3}$ ]] || exit 2
+version="preview-$(date -u +%Y%m%d%H%M%S)"
+image="localhost:5555/ryohi-preview:$version"
+remote() {
+  ssh -F deploy/ssh_config -o BatchMode=yes -o IdentitiesOnly=yes -i "${RYOHI_SSH_KEY:-$HOME/.ssh/id_ecdsa}" "ubuntu@$RYOHI_VPS_IP" "$@"
+}
+remote 'set -eu; test "$(uname -m)" = x86_64; docker port kamal-proxy 80/tcp | grep -Fx "127.0.0.1:18080"; docker exec ryohi-preview-db pg_isready -U postgres -d ryohi_preview'
+# Include tracked application files from the working tree, never the operator's secrets.
+{
+  git ls-files -z -- app config lib public db bin/rails bin/rake Gemfile Gemfile.lock package.json package-lock.json Rakefile config.ru ':!config/deploy*'
+  printf '%s\0' Dockerfile.production .dockerignore
+} | COPYFILE_DISABLE=1 tar --no-xattrs --format pax -czf - --null -T - |
+  remote "docker build --label service=ryohi-preview -t $image -f Dockerfile.production -"
+bin/preview-kamal app boot --version "$version"
+bin/check-preview

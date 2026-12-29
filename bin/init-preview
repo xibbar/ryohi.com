@@ -1,0 +1,17 @@
+#!/bin/bash
+# Generate preview-only credentials once, never overwrite an existing DB password.
+set -euo pipefail
+ip=${1:?Pass the new VPS IPv4 address}
+[[ "$ip" =~ ^[0-9]+(\.[0-9]+){3}$ ]] || exit 2
+ssh-keygen -F "$ip" -f "$HOME/.ssh/known_hosts" >/dev/null
+umask 077
+mkdir -p "$HOME/.config/ryohi"
+set -C
+{
+  echo "RYOHI_VPS_IP=$ip"
+  echo ADMIN_USER=preview
+  for var in SECRET_KEY_BASE ADMIN_PASS POSTGRES_PASSWORD RYOHI_DB_PASSWORD; do
+    value=$(openssl rand -hex 64)
+    echo "$var=$value"
+  done
+} > "$HOME/.config/ryohi/preview.env"

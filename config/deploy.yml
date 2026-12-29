@@ -1,0 +1,59 @@
+# Private rehearsal. Never expose the proxy on a public interface.
+service: ryohi-preview
+image: ryohi-preview
+servers:
+  web:
+    hosts:
+      - <%= ENV.fetch("RYOHI_VPS_IP") %>
+    cmd: >-
+      sh -ec 'bundle exec rails db:prepare && exec bundle exec puma -C config/puma.rb'
+ssh:
+  user: ubuntu
+  keys_only: true
+  keys: [<%= File.expand_path(ENV.fetch("RYOHI_SSH_KEY", "~/.ssh/id_ecdsa")).to_json %>]
+  config: [deploy/ssh_config]
+  forward_agent: false
+registry:
+  server: localhost:5555
+builder:
+  arch: amd64
+  driver: docker
+  context: .
+  dockerfile: Dockerfile.production
+proxy:
+  ssl: false
+  app_port: 8080
+  run:
+    bind_ips: [127.0.0.1]
+    http_port: 18080
+    https_port: 18443
+  healthcheck:
+    path: /up
+    interval: 3
+    timeout: 5
+deploy_timeout: 120
+env:
+  clear:
+    RYOHI_REHEARSAL: "1"
+    RAILS_MIN_THREADS: "1"
+    RAILS_MAX_THREADS: "4"
+  secret:
+    - SECRET_KEY_BASE
+    - DATABASE_URL
+    - ADMIN_USER
+    - ADMIN_PASS
+accessories:
+  db:
+    image: postgres:18
+    host: <%= ENV.fetch("RYOHI_VPS_IP") %>
+    env:
+      clear:
+        POSTGRES_DB: ryohi_preview
+      secret:
+        - POSTGRES_PASSWORD
+        - RYOHI_DB_PASSWORD
+    files:
+      - deploy/init.sql:/docker-entrypoint-initdb.d/01-ryohi.sql
+    volumes:
+      - ryohi-preview-pg18:/var/lib/postgresql
+    cmd: postgres -c shared_buffers=128MB -c max_connections=30

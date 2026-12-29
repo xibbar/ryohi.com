@@ -53,7 +53,10 @@ Ryohiseisan::Application.configure do
   # config.action_cable.allowed_request_origins = [ 'http://example.com', /http:\/\/example.*/ ]
 
   # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
-  config.force_ssl = true
+  rehearsal = ENV["RYOHI_REHEARSAL"] == "1"
+  config.force_ssl = !rehearsal
+  config.action_mailer.perform_deliveries = false if rehearsal
+  config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
 
   # Include generic and useful information about system operation, but avoid logging too much
   # information to avoid inadvertent exposure of personally identifiable information (PII).
