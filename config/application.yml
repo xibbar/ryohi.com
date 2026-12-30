@@ -4,8 +4,8 @@ defaults: &defaults
   default_from: "development@ryohi.sakura.ne.jp"
   #  url: "http://ryohi.com"
   url: "http://localhost:3030"
-  basic_name: <%= ENV['ADMIN_USER'] %>
-  basic_pass: <%= ENV['ADMIN_PASS']%>
+  basic_name: <%= ENV['ADMIN_USER'].to_json %>
+  basic_pass: <%= ENV['ADMIN_PASS'].to_json %>
   yayoi_export:
     - 1
   prefectures:

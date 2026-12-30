@@ -49,8 +49,8 @@
   </h3>
   <div class="card-body">
     <% Setting.release_notes.each do |note| %>
-      <h6><span class="text-bg-secondary rounded" style="padding:3px 2px;"><%= note['date'] %></span> ver.<%= note['version'] %></h6>
-      <p><%= note['description'] %></p>
+      <h6><span class="text-bg-secondary rounded" style="padding:3px 2px;"><%= note[:date] %></span> ver.<%= note[:version] %></h6>
+      <p><%= note[:description] %></p>
     <% end %>
   </div>
 </div>

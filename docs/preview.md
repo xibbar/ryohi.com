@@ -1,7 +1,7 @@
 # 新VPSでの非公開デプロイ検証
 
 この作業ツリーの config/deploy.yml は試験専用。旧本番、DNS、実データは使わない。
-Ubuntu・Docker は Mitamae 側で準備済みとする。アプリは現時点の Ruby 3.0.0 / Rails 7.0.5 を使う。
+Ubuntu・Docker は Mitamae 側で準備済みとする。アプリは現時点の Ruby 3.4.13 / Rails 8.1.4.1 を使う。
 サポート中のバージョンへの更新、バックアップと復元、TLS、メール、DB移行を済ませてから公開を判断する。
 
 ## Macでの初回準備

@@ -1,4 +1,1 @@
-class Setting < Settingslogic
-  source "#{Rails.root}/config/application.yml"
-  namespace Rails.env
-end
+Setting = Rails.application.config_for(:application)

@@ -8,8 +8,7 @@ case "${RAILS_ENV:-}:${DATABASE_URL:-}" in
   *) echo "Refusing to run outside the isolated local database configuration." >&2; exit 1 ;;
 esac
 
-# Build Nokogiri against the image libraries on both Linux architectures.
-bundle _2.3.18_ check || bundle _2.3.18_ install --jobs 4 --retry 3
+bundle _4.1.0_ check || bundle _4.1.0_ install --jobs 4 --retry 3
 
 case "${1:-web}" in
   web)

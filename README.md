@@ -4,7 +4,7 @@ https://ryohi.com/ で公開してる旅費精算書作成システムです。
 
 ## 開発環境
 
-Ruby 3.0.0、Rails 7.0.5、PostgreSQL 15を使用します。
+Ruby 3.4.13、Rails 8.1.4.1、PostgreSQL 15を使用します。
 `docker compose up -d --build web` で起動し、http://127.0.0.1:3900/ を開きます。
 全テストは `docker compose --profile test run --rm --build test` で実行します。
 

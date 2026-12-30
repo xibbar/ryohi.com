@@ -5,13 +5,13 @@ RUN npm ci --no-audit --no-fund
 COPY app/javascript app/javascript
 RUN npm run build
 
-FROM ruby:3.0.0-buster AS base
+FROM ruby:3.4.13-bookworm AS base
 WORKDIR /app
-ENV BUNDLE_FORCE_RUBY_PLATFORM=true BUNDLE_FROZEN=true BUNDLE_WITHOUT=development:test RAILS_ENV=production RACK_ENV=production TZ=Asia/Tokyo RAILS_LOG_TO_STDOUT=1 WEB_CONCURRENCY=0
-RUN gem install bundler -v 2.3.18 --no-document
+ENV BUNDLE_FROZEN=true BUNDLE_WITHOUT=development:test RAILS_ENV=production RACK_ENV=production TZ=Asia/Tokyo RAILS_LOG_TO_STDOUT=1 WEB_CONCURRENCY=0
+RUN gem install bundler -v 4.1.0 --no-document
 FROM base AS build
 COPY Gemfile Gemfile.lock ./
-RUN BUNDLE_BUILD__NOKOGIRI=--use-system-libraries bundle _2.3.18_ install --jobs 1 --retry 3
+RUN bundle _4.1.0_ install --jobs 1 --retry 3
 COPY app app
 COPY config config
 COPY lib lib
@@ -21,7 +21,7 @@ COPY bin bin
 COPY Rakefile config.ru ./
 COPY --from=js /src/app/assets/builds app/assets/builds
 COPY --from=js /src/node_modules/bootstrap/dist/css node_modules/bootstrap/dist/css
-# JS was built with npm ci above. jsbundling-rails 1.1 would otherwise run yarn again.
+# JS was built with npm ci above. Skip the redundant JavaScript build.
 RUN SECRET_KEY_BASE="$(ruby -rsecurerandom -e 'puts SecureRandom.hex(64)')" bundle exec ruby -rrake -e 'Rake.application.load_rakefile; Rake::Task["javascript:build"].clear; Rake::Task["assets:precompile"].invoke' && rm -rf tmp log node_modules
 
 FROM base
