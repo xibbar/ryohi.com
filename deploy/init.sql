@@ -1,0 +1,4 @@
+\getenv app_password RYOHI_DB_PASSWORD
+CREATE ROLE ryohi LOGIN PASSWORD :'app_password' NOSUPERUSER NOCREATEDB NOCREATEROLE;
+ALTER DATABASE ryohi_preview OWNER TO ryohi;
+ALTER SCHEMA public OWNER TO ryohi;

@@ -1,10 +1,7 @@
 source 'https://rubygems.org'
-#ruby '~> 2.3.4'
-ruby '3.0.0'
+ruby '~> 3.4.0'
 
-# Bundle edge Rails instead: gem 'rails', github: 'rails/rails'
-#gem 'rails', '~> 4.2.0'
-gem 'rails', '7.0.5'
+gem 'rails', '~> 8.1.4'
 
 # Use postgresql as the database for Active Record
 gem 'pg'
@@ -16,21 +13,19 @@ gem 'rabl'
 gem 'yajl-ruby', require: 'yajl'
 gem 'i18n-js'
 gem 'libxml-ruby'
+gem "csv"
+gem "nkf"
 gem 'jbuilder'
-gem 'mail-iso-2022-jp'
-gem 'paranoia', '2.6.1'
+gem 'paranoia', '~> 3.1'
 gem 'acts_as_list'
 
 gem 'simple_form'
 
 gem 'jsbundling-rails'
 
-# 設定ファイルの一元化用
-gem 'settingslogic'
-
 gem 'puma'
 
-gem 'sprockets', '~> 3.7'
+gem 'sprockets', '~> 4.2'
 gem 'sprockets-rails'
 
 group :test, :development do

@@ -11,3 +11,9 @@ storage
 config/master.key
 config/credentials/*.key
 config/secrets.yml
+
+.kamal
+
+app/assets/builds/*
+public/assets
+public/system

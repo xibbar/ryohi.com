@@ -38,10 +38,10 @@ module ApplicationHelper
   end
 
   def active_current_controller?(cont, act=nil)
-    if cont==request[:controller]
+    if cont == controller_path
       if act
         act = [act] if act.is_a?(String)
-        return act.member?(request[:action]) ? "active" : ""
+        return act.member?(action_name) ? "active" : ""
       else
         return "active"
       end

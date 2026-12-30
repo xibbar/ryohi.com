@@ -1,0 +1,15 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PATH="/opt/homebrew/opt/ruby@3.4/bin:/usr/local/opt/ruby@3.4/bin:$PATH"
+export BUNDLE_GEMFILE="$PWD/deploy/Gemfile" BUNDLE_PATH="$PWD/tmp/deploy-gems" BUNDLE_FROZEN=true
+secrets="$HOME/.config/ryohi/preview.env"
+[[ -r "$secrets" ]] || { echo "Missing $secrets" >&2; exit 1; }
+set -a
+source "$secrets"
+set +a
+export DATABASE_URL="postgresql://ryohi:${RYOHI_DB_PASSWORD:?}@ryohi-preview-db:5432/ryohi_preview"
+[[ "$RYOHI_VPS_IP" =~ ^[0-9]+(\.[0-9]+){3}$ ]] || exit 1
+ssh-keygen -F "$RYOHI_VPS_IP" -f "$HOME/.ssh/known_hosts" >/dev/null
+bundle check >/dev/null || bundle install
+exec bundle exec kamal "$@"

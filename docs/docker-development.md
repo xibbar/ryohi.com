@@ -1,7 +1,7 @@
-# 旅費comのRails 7開発環境
+# 旅費comのRails 8開発環境
 
-PR #60の先頭（`rails_upgrade` の `104c412`）とDocker設定（`652e133`）を基にした検証用環境です。
-Ruby 3.0.0、Rails 7.0.5、PostgreSQL 15を使います。既存のRails 4.2環境と並行して利用できます。
+旅費comのローカル開発・テスト環境です。
+Ruby 3.4.13、Rails 8.1.4.1、PostgreSQL 15を使います。既存のRails 4.2環境と並行して利用できます。
 本番データや本番の認証情報は使わず、外部には公開しないでください。
 
 ## 起動
@@ -29,7 +29,7 @@ docker compose --profile test run --rm --build test
 ## PR #60の開発方針
 
 1. 旅費計算、月別印刷の表示内容、弥生CSV、従業員更新の回帰テストを追加します。
-2. 旧V8、LESS、Ruby Sass、Bootstrap 3用の日時選択などの依存を整理します。Nokogiriはコンテナ内でビルドします。
+2. 旧V8、LESS、Ruby Sass、Bootstrap 3用の日時選択などの依存を整理します。
 3. CoffeeScriptの処理をJavaScriptとJS ERBに移し、既存の画面で使うjQueryとUJSは維持します。
 4. Bootstrap 5の配布CSSとesbuildでまとめたJavaScriptを使います。メニュー、カルーセル、管理画面の操作はブラウザでも確認します。
 

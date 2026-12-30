@@ -1,4 +1,5 @@
-workers Integer(ENV['WEB_CONCURRENCY'] || 3)
+worker_count = Integer(ENV['WEB_CONCURRENCY'] || 3)
+workers worker_count
 # Puma can serve each request in a thread from an internal thread pool.
 # The `threads` method setting takes two numbers: a minimum and maximum.
 # Any libraries that use thread pools should be configured to match
@@ -27,8 +28,10 @@ state_path  'tmp/pids/puma.state'
 #
 #environment ENV.fetch("RAILS_ENV") { "development" }
 
-on_worker_boot do
-  ActiveRecord::Base.establish_connection
+if worker_count.positive?
+  before_worker_boot do
+    ActiveRecord::Base.establish_connection
+  end
 end
 
 # Specifies the `pidfile` that Puma will use.
