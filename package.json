@@ -3,7 +3,7 @@
   "dependencies": {
     "@popperjs/core": "^2.11.8",
     "bootstrap": "^5.3.0",
-    "esbuild": "^0.17.19"
+    "esbuild": "^0.25.12"
   },
   "scripts": {
     "build": "esbuild app/javascript/application.js --bundle --outfile=app/assets/builds/ryohi.js --minify",
