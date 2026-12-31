@@ -1,37 +1,24 @@
+<h3><%= t("#{@page_name}.title") %></h3>
 
-<h3>
-  <%=t "#{@page_name}.title" %>
-</h3>
-
-
-
-<p>
-<%= form_tag rabbix_users_path, class: 'form-inline' do %>
-  <div class='form-group'>
-    <%= text_field_tag 'name', '', class: 'form-control' %>
-    <%= submit_tag t('button.search'), class: 'btn btn-primary' %>
-  </div>
+<%= form_tag rabbix_users_path, method: :get, class: 'd-flex gap-2 my-3' do %>
+  <%= hidden_field_tag :order, params[:order] if params[:order].present? %>
+  <%= text_field_tag :name, params[:name], class: 'form-control w-auto', placeholder: '氏名', aria: { label: '氏名' } %>
+  <%= submit_tag t('button.search'), class: 'btn btn-primary', name: nil %>
 <% end %>
-</p>
 
 <%= paginate @users %>
 
 <div class="table-responsive">
-  <table class='table table-striped'>
-    <tr>
-      <th><%=f User, :login %></th>
-      <th><%=f User, :name %></th>
-      <th><%=f User, :prefecture %></th>
-      <th><%=f User, :employees%>(max)</th>
-      <th><%=f User, :schedules %></th>
-      <th><%=f User, :created_at %></th>
-      <th>
-        <%=f User, :expires_at %>
-        <%= link_to t('link.up'), rabbix_users_path( name: params[:name], order: 'expires_at DESC' ) %>
-        <%= link_to t('link.down'), rabbix_users_path( name: params[:name], order: 'expires_at' ) %>
-      </th>
-    </tr>
-    <%= render @users %>
+  <table class="table table-striped align-middle">
+    <thead>
+      <tr>
+        <% User::ADMIN_SORT_COLUMNS.each do |column| %>
+          <%= user_sort_header(column) %>
+        <% end %>
+      </tr>
+    </thead>
+    <tbody>
+      <%= render @users %>
+    </tbody>
   </table>
-
 </div>

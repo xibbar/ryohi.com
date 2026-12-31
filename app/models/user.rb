@@ -68,17 +68,37 @@ class User < ActiveRecord::Base
     expires_at && expires_at < now.to_date
   end
 
-  def self.search( params_name, order, page = 1 )
-    users = User.all
-    users = users.order( order ) if order.present?
-    users = users.where( [ "name LIKE ?", "%#{ params_name }%" ] ) if params_name.present?
+  ADMIN_SORT_COLUMNS = %w[login name prefecture employee_count staff_restrict
+                          schedule_count trip_expense_count created_at expires_at].freeze
 
-    users.order( id: :desc ).page( page ).per( Setting.per_page )
+  def self.admin_order(value)
+    column, direction = value.to_s.split
+    return ["id", "desc"] unless ADMIN_SORT_COLUMNS.include?(column)
+
+    [column, direction.to_s.downcase == "desc" ? "desc" : "asc"]
   end
 
-#  def schedules
-#    Schedule.joins(:employee=>{:company=>:user}).where("users.id = ?",self.id)
-#  end
+  def self.search(params_name, order, page = 1)
+    column, direction = admin_order(order)
+    users = with_activity_counts
+    users = users.where("users.name LIKE ?", "%#{params_name}%") if params_name.present?
+    # Only aliases and columns from admin_order may be used in ORDER BY.
+    field = Arel.sql(connection.quote_column_name(column))
+    sort = direction == "asc" ? field.asc : field.desc
+    users.order(sort.nulls_last, id: :desc).page(page).per(Setting.per_page)
+  end
+
+  def self.with_activity_counts
+    counts = Company.left_joins(employees: { schedules: :trip_expenses })
+                    .group(:user_id)
+                    .select("companies.user_id, COUNT(DISTINCT employees.id) AS employee_count,
+                             COUNT(DISTINCT schedules.id) AS schedule_count,
+                             COUNT(trip_expenses.id) AS trip_expense_count")
+    joins("LEFT JOIN (#{counts.to_sql}) AS activity ON activity.user_id = users.id")
+      .select("users.*, COALESCE(activity.employee_count, 0) AS employee_count,
+               COALESCE(activity.schedule_count, 0) AS schedule_count,
+               COALESCE(activity.trip_expense_count, 0) AS trip_expense_count")
+  end
 
   def trip_expenses
     #TripExpense.joins(:schedule=>{:target_month=>{:employee=>{:company=>:user}}}).where("users.id = ?",self.id)

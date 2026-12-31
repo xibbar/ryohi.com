@@ -2,8 +2,8 @@ class Rabbix::UsersController < Rabbix::ApplicationController
   before_action :set_user, except: [ :index ]
 
   def index
-#    @users = User.order( :id ).page( params[ :page ] ).per( Setting.per_page )
-    @users = User.search( params[:name], params[:order], params[:page] )
+    @sort_column, @sort_direction = User.admin_order(params[:order])
+    @users = User.search(params[:name], params[:order], params[:page])
   end
 
   def update_user
@@ -38,6 +38,6 @@ class Rabbix::UsersController < Rabbix::ApplicationController
   private
 
   def set_user
-    @user = User.find( params[ :id ] )
+    @user = User.with_activity_counts.find(params[:id])
   end
 end
