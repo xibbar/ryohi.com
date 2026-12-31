@@ -1,0 +1,39 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+umask 077
+# Only boot explicit production builds. Public routing is managed separately.
+if [[ $# == 4 && $1 == app && $2 == boot && $3 == --version && $4 =~ ^production-[0-9]{14}$ ]]; then
+  :
+else
+case "$*" in
+  "accessory boot db"|"accessory details db"|"app details"|"check") ;;
+  *) echo 'Allowed: check, accessory boot db, accessory details db, app details, app boot --version production-YYYYMMDDhhmmss' >&2; exit 2 ;;
+esac
+fi
+export PATH="/opt/homebrew/opt/ruby@3.4/bin:/usr/local/opt/ruby@3.4/bin:$PATH"
+export BUNDLE_GEMFILE="$PWD/deploy/Gemfile" BUNDLE_PATH="$PWD/tmp/deploy-gems" BUNDLE_FROZEN=true
+dir="$HOME/.config/ryohi"
+for file in "$dir/production.env" "$dir/production-mail-password"; do
+  [[ -f "$file" && ! -L "$file" && -O "$file" && -s "$file" && $(stat -f %Lp "$file") == 600 ]] || {
+    echo "Check file ownership and permissions: $file" >&2; exit 1
+  }
+done
+set -a
+source "$dir/production.env"
+set +a
+[[ "$RYOHI_VPS_IP" == 153.126.178.17 && "$POSTGRES_PASSWORD" != "$RYOHI_DB_PASSWORD" ]]
+export DATABASE_URL="postgresql://ryohi:${RYOHI_DB_PASSWORD:?}@ryohi-production-db:5432/ryohi_production"
+unset RYOHI_REHEARSAL
+bundle check >/dev/null || bundle install
+if [[ "$1" == check ]]; then
+  exec bundle exec ruby -rkamal -e '
+    cfg = Kamal::Configuration.create_from(config_file: Pathname.new("config/deploy-production.yml").expand_path)
+    abort unless cfg.service == "ryohi-production" && cfg.accessory("db").service_name == "ryohi-production-db"
+    abort unless cfg.accessory("db").port.nil? && !cfg.role("web").running_proxy?
+    abort unless %w[SECRET_KEY_BASE ADMIN_PASS ADMIN_USER DATABASE_URL MAIL_PASSWD POSTGRES_PASSWORD RYOHI_DB_PASSWORD].all? { |k| cfg.secrets[k].present? }
+    puts "Kamal production configuration OK"
+  '
+fi
+/usr/bin/ssh -nT -F deploy/ssh_config -o BatchMode=yes -o IdentitiesOnly=yes -i "${RYOHI_SSH_KEY:-$HOME/.ssh/id_ecdsa}" "ubuntu@$RYOHI_VPS_IP" true
+exec bundle exec kamal "$@" -c config/deploy-production.yml

@@ -1,5 +1,5 @@
 <%=t '.body', name: @user.name %>
 
-<%= Setting.url %><%= url_for email_activate_path(login_key: @user.login_key, activate_key: @user.emails.first.activate_key) %>
+<%= email_activate_url(login_key: @user.login_key, activate_key: @user.emails.first.activate_key) %>
 <%= Setting.signature %>
 

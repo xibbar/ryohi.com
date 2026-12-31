@@ -15,8 +15,8 @@ class MailerTest < ActionMailer::TestCase
     assert_equal ["development@ryohi.sakura.ne.jp"], email.from
     assert_equal [@user.email], email.to
     assert_equal "#{Setting.subject}#{I18n.t('mail.user.activation.needed')}", email.subject
-    #erb = ERB.new(File.read("#{Rails.root}/app/views/mailer/confirmation_email.text.erb"))
-    #assert_equal erb.result(binding).gsub(/\s/, ''), email.body.to_s.gsub(/\s/, '')
+    assert_includes email.body.decoded.lines.map(&:strip),
+                    "http://localhost:3900/activation/#{@user.activation_token}"
   end
 
   test 'activated' do
@@ -32,7 +32,7 @@ class MailerTest < ActionMailer::TestCase
   end
 
   test 'forgot_password' do
-    @user.passwords.create
+    password = @user.passwords.create!
     email = Mailer.forgot_password(@user)
 
     assert_emails 1 do
@@ -42,5 +42,7 @@ class MailerTest < ActionMailer::TestCase
     assert_equal ["development@ryohi.sakura.ne.jp"], email.from
     assert_equal [@user.email], email.to
     assert_equal "#{Setting.subject}#{I18n.t('mail.user.forgot_password')}", email.subject
+    assert_includes email.body.decoded.lines.map(&:strip),
+                    "http://localhost:3900/password/#{@user.login_key}/#{password.reset_key}"
   end
 end

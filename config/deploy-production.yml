@@ -1,0 +1,55 @@
+# Use bin/production-kamal. Keep the shared proxy out of production until cutover.
+service: ryohi-production
+image: ryohi-production
+secrets_path: deploy/production.secrets
+servers:
+  web:
+    hosts:
+      - <%= ENV.fetch("RYOHI_VPS_IP") %>
+    proxy: false
+    options:
+      network: ryohi-production-private
+    cmd: >-
+      sh -ec 'bundle exec rails db:abort_if_pending_migrations && exec bundle exec puma -C config/puma.rb'
+ssh:
+  user: ubuntu
+  keys_only: true
+  keys: [<%= File.expand_path(ENV.fetch("RYOHI_SSH_KEY", "~/.ssh/id_ecdsa")).to_json %>]
+  config: [deploy/ssh_config]
+  forward_agent: false
+registry:
+  server: localhost:5555
+builder:
+  arch: amd64
+  driver: docker
+  context: .
+  dockerfile: Dockerfile.production
+deploy_timeout: 120
+env:
+  clear:
+    RAILS_MIN_THREADS: "1"
+    RAILS_MAX_THREADS: "4"
+    WEB_CONCURRENCY: "0"
+  secret:
+    - SECRET_KEY_BASE
+    - DATABASE_URL
+    - ADMIN_USER
+    - ADMIN_PASS
+    - MAIL_PASSWD
+accessories:
+  db:
+    image: postgres:18@sha256:6ffe8a1f493d046f17c6ba72238347d9b9c63bf90d1dd385ecee394942eaf8bc
+    host: <%= ENV.fetch("RYOHI_VPS_IP") %>
+    network: ryohi-production-private
+    env:
+      clear:
+        POSTGRES_DB: ryohi_production
+        POSTGRES_INITDB_ARGS: "--encoding=UTF8 --auth-host=scram-sha-256"
+      secret:
+        - POSTGRES_PASSWORD
+        - RYOHI_DB_PASSWORD
+    files:
+      - deploy/init-production.sql:/docker-entrypoint-initdb.d/01-ryohi.sql
+    volumes:
+      - ryohi-production-pg18:/var/lib/postgresql
+    cmd: postgres -c shared_buffers=128MB -c max_connections=30

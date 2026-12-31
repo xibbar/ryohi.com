@@ -22,7 +22,7 @@ COPY Rakefile config.ru ./
 COPY --from=js /src/app/assets/builds app/assets/builds
 COPY --from=js /src/node_modules/bootstrap/dist/css node_modules/bootstrap/dist/css
 # JS was built with npm ci above. Skip the redundant JavaScript build.
-RUN SECRET_KEY_BASE="$(ruby -rsecurerandom -e 'puts SecureRandom.hex(64)')" bundle exec ruby -rrake -e 'Rake.application.load_rakefile; Rake::Task["javascript:build"].clear; Rake::Task["assets:precompile"].invoke' && rm -rf tmp log node_modules
+RUN RYOHI_REHEARSAL=1 SECRET_KEY_BASE="$(ruby -rsecurerandom -e 'puts SecureRandom.hex(64)')" bundle exec ruby -rrake -e 'Rake.application.load_rakefile; Rake::Task["javascript:build"].clear; Rake::Task["assets:precompile"].invoke' && rm -rf tmp log node_modules
 
 FROM base
 COPY --from=build /usr/local/bundle /usr/local/bundle

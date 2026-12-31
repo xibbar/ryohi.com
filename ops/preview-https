@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Run via SSH on the new VPS only. Do not publish the rehearsal proxy.
+set -euo pipefail
+umask 077
+service=ryohi-preview-tls
+base=/home/kamal-proxy/.config/kamal-proxy
+tls=$base/ryohi-preview-tls
+proxy() { docker exec kamal-proxy kamal-proxy "$@"; }
+if [[ ${1:-} == remove ]]; then
+  if proxy list --json | grep -Fq "\"$service\""; then proxy remove "$service"; fi
+  docker exec kamal-proxy rm -f "$tls/fullchain.pem" "$tls/privkey.pem"
+  exit
+fi
+[[ $# == 0 ]]
+[[ $(docker port kamal-proxy 80/tcp) == 127.0.0.1:18080 ]]
+[[ $(docker port kamal-proxy 443/tcp) == 127.0.0.1:18443 ]]
+[[ -z $(docker port ryohi-preview-db) ]]
+[[ $(docker ps -a --filter volume=kamal-proxy-config --format '{{.Names}}') == kamal-proxy ]]
+[[ $(docker inspect -f '{{range .Mounts}}{{if eq .Name "kamal-proxy-config"}}{{.Destination}}{{end}}{{end}}' kamal-proxy) == "$base" ]]
+web=$(docker ps --filter name=ryohi-preview-web --format '{{.Names}}')
+[[ "$web" =~ ^ryohi-preview-web-[a-z0-9-]+$ ]]
+[[ $(docker exec "$web" printenv RYOHI_REHEARSAL) == 1 ]]
+target=$(docker inspect -f '{{.Id}}' "$web")
+target=${target:0:12}:8080
+proxy list --json | grep -Fq "\"$target\""
+docker volume inspect ryohi-letsencrypt >/dev/null
+# Validate and install inside the VPS. No key material in arguments or stdout.
+uid=$(docker exec kamal-proxy id -u)
+gid=$(docker exec kamal-proxy id -g)
+docker run --rm -i --read-only --network none --user 0:0 \
+  -v ryohi-letsencrypt:/le:ro -v kamal-proxy-config:/proxy \
+  --entrypoint bash "${TLS_HELPER_IMAGE:?Set a trusted local image ID with bash and openssl}" -se -- "$uid" "$gid" <<'CHECK'
+set -euo pipefail
+umask 077
+cd /le/live/ryohi.com
+openssl verify -purpose sslserver -verify_hostname ryohi.com -untrusted chain.pem cert.pem
+openssl x509 -in cert.pem -checkend 86400 -noout
+cmp <(cat cert.pem chain.pem) fullchain.pem
+pub=$(openssl pkey -in privkey.pem -pubout -outform DER | sha256sum)
+cert=$(openssl x509 -in cert.pem -noout -pubkey | openssl pkey -pubin -outform DER | sha256sum)
+[[ "$pub" == "$cert" ]]
+dest=/proxy/ryohi-preview-tls
+[[ ! -L $dest ]]
+install -d -m 700 -o "$1" -g "$2" "$dest"
+for f in fullchain.pem privkey.pem; do
+  install -m 600 -o "$1" -g "$2" "$f" "$dest/$f"
+done
+openssl x509 -in cert.pem -noout -fingerprint -sha256
+CHECK
+proxy deploy "$service" --target="$target" --host=ryohi.com --tls \
+  --tls-certificate-path="$tls/fullchain.pem" --tls-private-key-path="$tls/privkey.pem" \
+  --tls-redirect=true --forward-headers=false --health-check-path=/up --deploy-timeout=30s
+proxy list --json

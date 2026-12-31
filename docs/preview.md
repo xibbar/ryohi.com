@@ -11,7 +11,8 @@ SSH 転送でソースを渡して VPS 上でイメージをビルドする。lo
 接続先のホスト鍵を照合し、known_hosts に登録しておく。
 
 ```sh
-ssh-add -t 60m ~/.ssh/id_ecdsa
+# Macの初回設定。以後は新VPSへの接続時に自動で読み込む。
+ssh-add --apple-use-keychain ~/.ssh/id_ecdsa
 # 初回のみ。既存のDBを使う場合は元の preview.env を復元する。
 bin/init-preview 192.0.2.1  # 新VPSのIPv4に置き換える
 bin/preview-kamal accessory boot db

@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Use only with a trusted dump and a source with writes paused.
+set -euo pipefail
+src=${1:?source container}
+db=${2:?source database}
+archive=${3:?archive}
+[[ $db =~ ^[a-z][a-z0-9_]+$ && -s $archive ]]
+image=$(docker inspect --type container -f '{{.Image}}' "$src")
+target=$(docker run -d --network none --tmpfs /var/lib/postgresql:rw,size=256m \
+  --log-driver=none -e POSTGRES_HOST_AUTH_METHOD=trust "$image" -c listen_addresses='')
+trap 'docker rm -fv "$target" >/dev/null' EXIT
+# Wait until the final PostgreSQL server has replaced the init process.
+for i in {1..60}; do
+  if docker exec "$target" sh -ec 'test "$(cat /proc/1/comm)" = postgres && pg_isready -q -U postgres'; then break; fi
+  sleep 1
+done
+docker exec "$target" createuser -U postgres ryohi
+docker exec "$target" createdb -U postgres -O ryohi -T template0 restore_check
+docker exec -i "$target" pg_restore -U ryohi -d restore_check --no-owner --no-acl \
+  --single-transaction --exit-on-error < "$archive"
+report() {
+  docker exec -i "$1" psql -XqAt -v ON_ERROR_STOP=1 -U ryohi -d "$2" <<'SQL'
+BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;
+SET LOCAL TIME ZONE 'UTC';
+SELECT format('SELECT %L,count(*),md5(string_agg(md5(row_to_json(t)::text),%L ORDER BY md5(row_to_json(t)::text))) FROM public.%I t',
+              tablename, '', tablename)
+FROM pg_tables WHERE schemaname='public' ORDER BY tablename
+\gexec
+SELECT 'sequences',count(*),md5(string_agg(sequencename || ':' || coalesce(last_value::text,'null'), ',' ORDER BY sequencename))
+FROM pg_sequences WHERE schemaname='public';
+SELECT 'invalid_indexes',count(*) FROM pg_index WHERE NOT indisvalid;
+SELECT 'latest_migration',max(version) FROM schema_migrations;
+COMMIT;
+SQL
+}
+original=$(report "$src" "$db")
+restored=$(report "$target" restore_check)
+[[ "$original" == "$restored" ]] || { echo 'Data differs. Check for concurrent writes.' >&2; exit 1; }
+grep -qx 'invalid_indexes|0' <<<"$restored"
+cut -d'|' -f1-2 <<<"$restored"
+echo 'Restore and data comparison OK'

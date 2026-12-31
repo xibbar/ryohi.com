@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+export LC_ALL=C
+container=${1:?DB container required}
+db=${2:?database required}
+dir=${3:?directory required}
+[[ $container =~ ^ryohi(-[a-z0-9-]+)?-db$ && $db =~ ^[a-z][a-z0-9_]+$ && $dir == /* ]]
+cd "$dir"
+[[ -O . && $(stat -c %a .) == 700 ]] || { echo "Expected private backup directory" >&2; exit 1; }
+exec 9>.lock
+flock -n 9 || { echo "Another backup is running" >&2; exit 1; }
+stamp=$(TZ=Asia/Tokyo date +%Y%m%dT%H%M%S)
+dest="$db-$stamp.dump"
+tmp=$(mktemp .partial.XXXXXXXX)
+trap 'rm -f -- "$tmp"' EXIT
+docker exec "$container" pg_dump -U ryohi -w -Fc --lock-wait-timeout=30s -d "$db" > "$tmp"
+test -s "$tmp"
+docker exec -i "$container" pg_restore --exit-on-error --file=/dev/null < "$tmp"
+# Publish only a complete archive. Never overwrite another run.
+ln -- "$tmp" "$dest"
+shopt -s nullglob
+archives=()
+for file in "$db"-*.dump; do
+  if [[ $file =~ ^${db}-[0-9]{8}T[0-9]{6}\.dump$ && -f $file && ! -L $file ]]; then
+    archives+=("$file")
+  fi
+done
+for ((i=0; i<${#archives[@]}-14; i++)); do
+  rm -- "${archives[i]}"
+done
+echo "$dir/$dest"

@@ -1,0 +1,18 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+dir="$HOME/.config/ryohi"
+mkdir -p "$dir"
+file="$dir/production.env"
+[[ ! -e "$file" && ! -L "$file" ]] || { echo "Refusing to replace $file" >&2; exit 1; }
+tmp=$(mktemp "$dir/.production.XXXXXXXX")
+trap 'rm -f "$tmp"' EXIT
+{
+  echo RYOHI_VPS_IP=153.126.178.17
+  echo ADMIN_USER=ryohi-admin
+  for name in SECRET_KEY_BASE ADMIN_PASS POSTGRES_PASSWORD RYOHI_DB_PASSWORD; do
+    value=$(openssl rand -hex 64)
+    echo "$name=$value"
+  done
+} > "$tmp"
+ln "$tmp" "$file"
