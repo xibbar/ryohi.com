@@ -55,7 +55,9 @@ Ryohiseisan::Application.configure do
   # Force all access to the app over SSL, use Strict-Transport-Security, and use secure cookies.
   rehearsal = ENV["RYOHI_REHEARSAL"] == "1"
   config.force_ssl = !rehearsal
-  config.action_mailer.perform_deliveries = false if rehearsal
+  config.action_mailer.perform_deliveries = !rehearsal
+  config.action_mailer.raise_delivery_errors = true
+  config.action_mailer.default_url_options = { host: "ryohi.com", protocol: "https" }
   config.ssl_options = { redirect: { exclude: ->(request) { request.path == "/up" } } }
 
   # Include generic and useful information about system operation, but avoid logging too much
@@ -94,16 +96,26 @@ Ryohiseisan::Application.configure do
   # Use default logging formatter so that PID and timestamp are not suppressed.
   config.log_formatter = ::Logger::Formatter.new
 
-  config.action_mailer.delivery_method = :smtp
-  config.action_mailer.smtp_settings = {
-    address:              'ryohi.sakura.ne.jp',
-    port:                 587,
-    domain:               'ryohi.sakura.ne.jp',
-    user_name:            'support@ryohi.sakura.ne.jp',
-    password:             ENV['MAIL_PASSWD'],
-    authentication:       'plain',
-    enable_starttls_auto: true
-  }
+  if rehearsal
+    config.action_mailer.delivery_method = :test
+  else
+    password = ENV.fetch("MAIL_PASSWD")
+    raise "MAIL_PASSWD is empty" if password.blank?
+
+    config.action_mailer.delivery_method = :smtp
+    config.action_mailer.smtp_settings = {
+      address: "ryohi.sakura.ne.jp",
+      port: 587,
+      domain: "ryohi.com",
+      user_name: "support@ryohi.sakura.ne.jp",
+      password: password,
+      authentication: :plain,
+      enable_starttls: true,
+      openssl_verify_mode: "peer",
+      open_timeout: 10,
+      read_timeout: 15
+    }
+  end
 
   # Use a different logger for distributed setups.
   # require "syslog/logger"

@@ -1,5 +1,5 @@
 <%=t '.body', name: @user.name %>
 
-<%= Setting.url %><%= url_for activation_url(activation_token: @user.activation_token) %>
+<%= activation_url(activation_token: @user.activation_token) %>
 <%= Setting.signature %>
 

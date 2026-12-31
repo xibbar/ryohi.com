@@ -3,3 +3,8 @@ Host *
   ForwardAgent no
   HostKeyAlgorithms ssh-ed25519
   ConnectTimeout 10
+
+Host 153.126.178.17
+  IgnoreUnknown UseKeychain
+  UseKeychain yes
+  AddKeysToAgent yes

@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# Run on the new VPS after Kamal has booted the specified production image.
+set -euo pipefail
+umask 077
+version=${1:?Pass production-YYYYMMDDhhmmss}
+[[ $version =~ ^production-[0-9]{14}$ ]]
+mode=${2:-auto}
+[[ $mode == auto || $mode == manual ]] || exit 2
+web=ryohi-production-web-$version
+service=ryohi-production-web
+edge=ryohi-production-proxy
+net=ryohi-production-edge
+volume=ryohi-production-proxy-config
+tls=/home/kamal-proxy/.config/kamal-proxy/ryohi-production-tls
+proxy() { docker exec "$edge" kamal-proxy "$@"; }
+[[ $(docker inspect -f '{{.Config.Image}}' "$web") == localhost:5555/ryohi-production:"$version" ]]
+[[ -z $(docker port ryohi-production-db) && -z $(docker port "$web") ]]
+[[ $(docker exec "$web" curl -fsS http://127.0.0.1:8080/up) == ok ]]
+helper=$(docker inspect -f '{{.Image}}' "$web")
+docker network inspect "$net" >/dev/null 2>&1 || docker network create "$net"
+docker volume inspect "$volume" >/dev/null 2>&1 || docker volume create "$volume"
+if ! docker network inspect "$net" -f '{{range .Containers}}{{println .Name}}{{end}}' | grep -Fxq "$web"; then
+  docker network connect "$net" "$web"
+fi
+if ! docker container inspect "$edge" >/dev/null 2>&1; then
+  docker run -d --restart unless-stopped --name "$edge" --network "$net" --log-opt max-size=10m \
+    -v "$volume:/home/kamal-proxy/.config/kamal-proxy" \
+    -p 0.0.0.0:80:80 -p 0.0.0.0:443:443 basecamp/kamal-proxy:v0.10.5 kamal-proxy run
+fi
+[[ $(docker ps -a --filter volume="$volume" --format '{{.Names}}') == "$edge" ]]
+[[ $(docker inspect -f '{{range $name,$config := .NetworkSettings.Networks}}{{$name}}{{end}}' "$edge") == "$net" ]]
+target="$web:8080"
+if [[ $mode == auto ]]; then
+  proxy deploy "$service" --target="$target" --host=ryohi.com --tls \
+    --tls-acme-cache-path=/home/kamal-proxy/.config/kamal-proxy/certs \
+    --tls-redirect=true --forward-headers=false --health-check-path=/up --deploy-timeout=30s
+  proxy list --json
+  exit 0
+fi
+# Explicit fallback only, while the pre-issued certificate remains valid.
+docker volume inspect ryohi-letsencrypt >/dev/null
+# Validate and install inside the VPS. No key material in arguments or stdout.
+uid=$(docker exec "$edge" id -u)
+gid=$(docker exec "$edge" id -g)
+docker run --rm -i --read-only --network none --user 0:0 \
+  -v ryohi-letsencrypt:/le:ro -v ryohi-production-proxy-config:/proxy \
+  --entrypoint bash "$helper" -se -- "$uid" "$gid" <<'CHECK'
+set -euo pipefail
+umask 077
+cd /le/live/ryohi.com
+openssl verify -purpose sslserver -verify_hostname ryohi.com -untrusted chain.pem cert.pem
+openssl x509 -in cert.pem -checkend 86400 -noout
+cmp <(cat cert.pem chain.pem) fullchain.pem
+pub=$(openssl pkey -in privkey.pem -pubout -outform DER | sha256sum)
+cert=$(openssl x509 -in cert.pem -noout -pubkey | openssl pkey -pubin -outform DER | sha256sum)
+[[ "$pub" == "$cert" ]]
+dest=/proxy/ryohi-production-tls
+[[ ! -L $dest ]]
+install -d -m 700 -o "$1" -g "$2" "$dest"
+for f in fullchain.pem privkey.pem; do
+  install -m 600 -o "$1" -g "$2" "$f" "$dest/$f"
+done
+openssl x509 -in cert.pem -noout -fingerprint -sha256
+CHECK
+proxy deploy "$service" --target="$target" --host=ryohi.com --tls \
+  --tls-certificate-path="$tls/fullchain.pem" --tls-private-key-path="$tls/privkey.pem" \
+  --tls-redirect=true --forward-headers=false --health-check-path=/up --deploy-timeout=30s
+proxy list --json

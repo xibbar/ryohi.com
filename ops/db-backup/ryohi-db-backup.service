@@ -1,0 +1,19 @@
+[Unit]
+Description=Logical backup of the ryohi production database
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=ubuntu
+SupplementaryGroups=docker
+UMask=0077
+StateDirectory=ryohi-db-backup
+StateDirectoryMode=0700
+EnvironmentFile=/etc/ryohi-db-backup.conf
+ExecStart=/usr/local/libexec/ryohi-db-backup ${DB_CONTAINER} ${DB_NAME} /var/lib/ryohi-db-backup
+TimeoutStartSec=30min
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+NoNewPrivileges=true

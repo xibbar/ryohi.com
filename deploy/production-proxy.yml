@@ -1,0 +1,15 @@
+# Production only. Include this mapping under proxy in the production Kamal config.
+# Never reuse the preview proxy, its wildcard route, or its state volume.
+host: ryohi.com
+ssl: true
+ssl_redirect: true
+forward_headers: false
+app_port: 8080
+healthcheck:
+  path: /up
+  interval: 3
+  timeout: 5
+run:
+  bind_ips: ["0.0.0.0"]
+  http_port: 80
+  https_port: 443

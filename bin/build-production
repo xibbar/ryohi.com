@@ -1,0 +1,14 @@
+#!/bin/bash
+# Build the application only. Never send the deployment environment or backups.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+bin/production-kamal check
+version="production-$(date -u +%Y%m%d%H%M%S)"
+image="localhost:5555/ryohi-production:$version"
+{
+  git ls-files -z -- app config lib public db bin/rails bin/rake Gemfile Gemfile.lock package.json package-lock.json Rakefile config.ru ':!config/deploy*'
+  printf '%s\0' Dockerfile.production .dockerignore
+} | COPYFILE_DISABLE=1 tar --no-xattrs --format pax -czf - --null -T - |
+  ssh -F deploy/ssh_config -o BatchMode=yes -o IdentitiesOnly=yes -i "${RYOHI_SSH_KEY:-$HOME/.ssh/id_ecdsa}" ubuntu@153.126.178.17 \
+    "docker build --label service=ryohi-production -t $image -f Dockerfile.production -"
+echo "$version"
