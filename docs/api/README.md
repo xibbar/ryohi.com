@@ -1,10 +1,44 @@
 # 旅費comのiPhone連携とAPI v1
 
-調査基準は master の ff7a885（PR #68）。Phase 2まで実装。OAuthと参照APIは初期状態ではテスト環境のみ有効。[OpenAPI草案](openapi.yaml) は業務APIの契約を記述する。例は架空のデータ。
+調査基準は master の ff7a885（PR #68）。Phase 3まで実装。OAuthと参照・登録APIは初期状態ではテスト環境のみ有効。[OpenAPI草案](openapi.yaml) は業務APIの契約を記述する。例は架空のデータ。
 
 ## 最初に実現すること
 
 外出先で社員を選び、出張と交通費を一度に登録する。通信が途中で切れても同じ操作を再送でき、帰社後には既存Webの月報で同じ金額を確認できる。RailsとPostgreSQLを引き続き使用し、WebとAPIで計算、所属確認、集計を共有する。最初はオンライン限定。会社・社員・単価の管理、印刷、弥生出力、アカウント管理はWebに残す。
+
+## Phase 3の登録手順
+
+既定ではアプリを読み取り専用で登録する。登録を許可するクライアントだけ、管理者が次のコマンドを実行する。同じ戻り先のクライアントがあれば権限の上限を拡張する。既存のトークンや更新トークンに登録権限は追加されない。
+
+```sh
+docker compose run --rm -e MOBILE_REDIRECT_URI=https://app.example.test/callback -e MOBILE_WRITE=1 web bundle exec rake mobile:register
+```
+
+アプリは `scope=travel%3Aread%20travel%3Awrite` で再認可を求める。閲覧のみなら `travel:read` を使う。登録専用の `travel:write` でも登録先の出張詳細が返る。GETの呼び出しには `travel:read` が必要。
+
+両POSTとも Authorization ヘッダー、Content-Type に application/json、Idempotency-Key に操作ごとのUUIDを指定し、クエリなしで送信する。以下は架空のIDを使った入力例。
+
+```http
+POST /api/v1/schedules HTTP/1.1
+Authorization: Bearer <access_token>
+Content-Type: application/json
+Idempotency-Key: 523f6459-146d-44c2-8318-560044512487
+
+{"employee_id":3,"date":"2026-12-16","days":1,"destination":"仙台","business":"商談","daily_allowance_id":4,"trip_expenses":[{"section":"東京〜仙台","way":"新幹線","round":true,"price":22400}]}
+```
+
+成功時は201の data.id を次の出張IDに使う。明細の追加には別のキーを発行する。いずれのレスポンスも出張詳細GETと同じ項目を持つ。再送時には最初の成功時の内容が返るので、最新の状態はGETで確認する。
+
+```http
+POST /api/v1/schedules/21/trip_expenses HTTP/1.1
+Authorization: Bearer <access_token>
+Content-Type: application/json
+Idempotency-Key: 607dd43f-b754-4cd1-a60c-6c3ce7f29d05
+
+{"section":"仙台駅〜訪問先","way":"バス","round":false,"price":250}
+```
+
+[登録テスト](../../test/controllers/mobile_write_test.rb) と [同時送信テスト](../../test/controllers/mobile_concurrent_write_test.rb) で確認する。公開前に新規テーブル mobile_submissions のマイグレーションと、期限切れデータの定期削除を準備する。
 
 ## Phase 2の使い方
 
@@ -37,7 +71,7 @@ docker compose run --rm --service-ports -e RYOHI_MOBILE_API=1 web
 - iOS側のUniversal Links、関連ドメイン、正規の戻り先URLを確定し、テストアカウントで実機確認する。プロキシと監視基盤のログに認証情報が残らないことも確認する。
 - レート制限はRailsのキャッシュを使い、IPごとに認可とトークン処理は各60回/分、参照APIは180回/分。複数プロセス化の際は共有ストアを検討する。
 - 公開前に旧データの欠損と範囲外の値を点検し、トークン履歴の保存期間と削除運用を決める。使用済み更新トークンは再利用の検知に使う。
-- [OAuth統合テスト](../../test/controllers/mobile_oauth_test.rb) と [参照API統合テスト](../../test/controllers/mobile_api_test.rb) を参照。登録APIと travel:write はPhase 3の設計案。
+- [OAuth統合テスト](../../test/controllers/mobile_oauth_test.rb) と [参照API統合テスト](../../test/controllers/mobile_api_test.rb) を参照。登録手順はPhase 3を参照。
 
 ## Phase 1での変更（PR #69）
 
@@ -86,7 +120,7 @@ docker compose run --rm --service-ports -e RYOHI_MOBILE_API=1 web
 1. iPhoneは公開クライアントとし、[ASWebAuthenticationSession](https://developer.apple.com/documentation/authenticationservices/aswebauthenticationsession) から /oauth/authorize を開く。[RFC 8252](https://www.rfc-editor.org/rfc/rfc8252.html) に沿って認可コードとPKCE S256を使う。登録済みのアプリ専用HTTPSリダイレクトURIを厳密に照合し、state を検証する。アプリに共通秘密鍵や利用者パスワードを保存しない。
 2. 既存のWebログイン後、Railsの暗号化セッションに5分間保持した認可要求に戻す。任意URLへの転送は許さない。承認後、使い切りコードと verifier を /oauth/token で交換。アプリの関連ドメイン設定と実機検証は別工程。
 3. [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700.html) を踏まえ、短命の不透明なアクセストークン（15分）と端末別の更新トークン（30日）を採用。更新時はローテーションし、再利用検知時は同じ端末の系列を失効。端末側は更新を直列化し、更新トークンを[Keychain](https://developer.apple.com/documentation/security/keychain-services)に保存。ログアウトは /oauth/revoke と端末内の削除。パスワード変更や無効化時は全端末失効。
-4. Api::V1::BaseController は ActionController::API を使い、HTTPSの Authorization ヘッダーでのみBearerを受理。Cookie単独は401。GETは travel:read、POSTは travel:write。毎回ユーザーの active? と expired? を確認。現行Webは出張一覧が期限チェック対象外で交通費側もチェックが無効。APIは期限当日まで通常利用、翌日から /me のみ許可。期限未設定なら expired は false。
+4. Api::V1::BaseController は ActionController::API を使い、HTTPSの Authorization ヘッダーでのみBearerを受理。Cookie単独は401。GETは travel:read、POSTは travel:write。毎回ユーザーの active? と expired? を確認。Webの出張一覧は期限チェック対象外。交通費には期限チェックを適用。APIは期限当日まで通常利用、翌日から /me のみ許可。期限未設定なら expired は false。
 5. 本人の companies / employees / schedules の範囲で検索し、明細は対象出張経由に限定。同じ本人の別会社の単価も不可。論理削除済み社員や所有範囲外のIDは存在しない場合と同じ404。管理者認証を流用しない。
 6. Rails、プロキシ、障害通知で認可ヘッダー、コード、verifier、トークン、出張内容を記録しない。認可・更新と業務APIに個別の頻度制限を設ける。応答は Cache-Control: no-store。ログにはリクエストID、ルート名、ステータス、所要時間のみを基本とする。
 
@@ -94,12 +128,12 @@ docker compose run --rm --service-ports -e RYOHI_MOBILE_API=1 web
 
 両POSTに Idempotency-Key（UUID）を必須とする。iPhoneは保存操作ごとにキーを生成し、タイムアウト時に同じ本文とキーで再送する。再送前にも認証、権限、対象の所属を再確認する。
 
-- PostgreSQLでユーザー、HTTPメソッド、具体的パス、キーの組に一意制約を置く。キー確保、登録、正規化JSONのダイジェストと201応答の保存は同じトランザクション内。競合時は先行処理の終了を待ち、同じ内容なら元の201を返す。異なる内容なら409。失敗時はキーもロールバックする。
-- 保存済み応答には旅費情報が含まれるため24時間で削除する。期限後の自動再送は禁止し、一覧と詳細で照合する。二重タップは送信中のボタン無効化も併用する。
+- PostgreSQLでユーザー、HTTPメソッド、具体的パス、キーの組に一意制約を置く。ユーザー行をロックして、登録と正規化JSONのダイジェスト・201応答の保存を一つのトランザクションで行う。JSONのオブジェクトのキー順は無視し、配列の順序は維持する。競合時は先行処理の終了を待ち、同じ内容なら元の201を返す。異なる内容なら409。失敗時はキーもロールバックする。
+- 保存済み応答の再利用は24時間以内に限定する。期限切れの記録は本人の次の登録成功時にも削除する。利用のないアカウントも含めて削除するため、API公開前に `bundle exec rake mobile:purge_submissions` を定期実行する。期限後の自動再送は禁止し、一覧と詳細で照合する。二重タップは送信中のボタン無効化も併用する。
 - 400は不正なJSON・月・ページ・キー、401は無効な認証、403は利用期限・スコープ、404は対象外、415は媒体形式、422は項目エラー、429は頻度超過。500では内部情報を返さない。アプリは code で分岐し、field は該当なしならnull。
 
 ```json
-{"errors":[{"code":"required","field":"trip_expenses[0].section","message":"区間を入力してください"}]}
+{"errors":[{"code":"required","field":"trip_expenses[0].section","message":"必須項目です"}]}
 ```
 
 ## 実装順と完了条件

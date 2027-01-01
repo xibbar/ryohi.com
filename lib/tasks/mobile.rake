@@ -1,4 +1,9 @@
 namespace :mobile do
+  desc 'Remove mobile submission responses older than 24 hours'
+  task purge_submissions: :environment do
+    MobileSubmission.expired.in_batches.delete_all
+  end
+
   desc 'Register a public iOS client with a single HTTPS callback'
   task register: :environment do
     callback = ENV.fetch('MOBILE_REDIRECT_URI')
@@ -10,6 +15,7 @@ namespace :mobile do
       app.name = '旅費com for iPhone'
       app.scopes = 'travel:read'
     end
+    client.update!(scopes: 'travel:read travel:write') if ENV['MOBILE_WRITE'] == '1'
     puts "client_id=#{client.uid}"
   end
 end

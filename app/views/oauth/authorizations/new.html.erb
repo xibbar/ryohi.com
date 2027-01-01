@@ -9,9 +9,17 @@
   <main>
     <h1>旅費com アプリ連携</h1>
     <p><%= current_user.name %> さんの旅費情報を「<%= @client.name %>」に共有しますか？</p>
-    <p>会社、社員、単価、交通費テンプレート、出張明細、月報を閲覧できます。登録・変更・削除はできません。</p>
+    <% if @scopes.include?('travel:read') %>
+      <p>会社、社員、単価、交通費テンプレート、出張明細、月報を閲覧できます。</p>
+    <% end %>
+    <% if @scopes.include?('travel:write') %>
+      <p>出張・交通費を登録し、登録した出張の全明細を取得できます。変更・削除はできません。</p>
+    <% else %>
+      <p>登録・変更・削除はできません。</p>
+    <% end %>
     <p>許可すると、アプリは連携を解除するまでアクセスを更新できます。</p>
-    <% { post: '閲覧を許可する', delete: '許可しない' }.each do |method, label| %>
+    <% permission = @scopes.include?('travel:write') ? '登録と閲覧を許可する' : '閲覧を許可する' %>
+    <% { post: permission, delete: '許可しない' }.each do |method, label| %>
       <%= form_tag oauth_authorization_path, method: method do %>
         <% @fields.each do |key, value| %>
           <%= hidden_field_tag key, value, id: nil %>

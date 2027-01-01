@@ -13,6 +13,7 @@ module Oauth
       @fields = params.slice(*pre_auth_param_fields).permit(:client_id, :redirect_uri, :response_type, :state, :scope,
                               :code_challenge, :code_challenge_method).to_h
       @client = Doorkeeper::Application.find_by(uid: @fields[:client_id], confidential: false)
+      @scopes = @fields[:scope].to_s.split
       return render(:error, status: :bad_request) unless valid_fields?
 
       unless current_user&.active?
@@ -34,7 +35,8 @@ module Oauth
     def valid_fields?
       @client && @client.redirect_uri.start_with?('https://') &&
         @client.redirect_uri == @fields[:redirect_uri] && @client.redirect_uri.bytesize <= 512 &&
-        @fields[:response_type] == 'code' && @fields[:scope] == 'travel:read' &&
+        @fields[:response_type] == 'code' && @scopes.any? &&
+        (@scopes - %w[travel:read travel:write]).empty? && (@scopes - @client.scopes.to_a).empty? &&
         @fields[:state].is_a?(String) && @fields[:state].present? && @fields[:state].bytesize <= 256 &&
         @fields[:code_challenge_method] == 'S256' &&
         /\A[A-Za-z0-9_-]{43}\z/.match?(@fields[:code_challenge]) &&

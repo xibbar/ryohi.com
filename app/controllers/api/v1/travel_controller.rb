@@ -39,7 +39,7 @@ module Api
 
       def schedule
         trip = @user.schedules.preload(:trip_expenses).find(positive_integer(:schedule_id))
-        render json: { data: summary(trip).merge(trip_expenses: trip.trip_expenses.map { |item| expense_fields(item) }) }
+        render json: { data: detail(trip) }
       end
 
       def monthly_report
@@ -48,7 +48,51 @@ module Api
                                                    schedule_count: report.schedules.length) }
       end
 
+      def create_schedule
+        submit('POST /api/v1/schedules') { |input| input.create_schedule(@user) }
+      end
+
+      def add_expense
+        id = positive_integer(:schedule_id)
+        submit("POST /api/v1/schedules/#{id}/trip_expenses") do |input|
+          input.add_expense(@user.schedules.lock('FOR UPDATE OF schedules').find(id))
+        end
+      end
+
       private
+
+      def submit(endpoint)
+        return failure(415, 'unsupported_media_type', 'JSONで送信してください') unless request.media_type == 'application/json'
+
+        key = request.headers['Idempotency-Key']
+        raise InvalidParameter, 'Idempotency-Key' unless key&.match?(/\A\h{8}-\h{4}-\h{4}-\h{4}-\h{12}\z/)
+        raise InvalidParameter, 'query' unless request.query_string.empty?
+
+        body = JSON.parse(request.raw_post)
+        raise InvalidParameter, 'body' unless body.is_a?(Hash)
+
+        payload = MobileSubmission.submit(user: @user, endpoint: endpoint, key: key, body: body) do
+          trip = yield TravelInput.new(body)
+          detail(trip)
+        end
+        render json: payload, status: :created
+      rescue JSON::ParserError
+        failure(400, 'invalid_json', 'JSONを確認してください')
+      rescue MobileSubmission::Conflict
+        failure(409, 'idempotency_conflict', '同じキーで異なる内容が送信されました', 'Idempotency-Key')
+      rescue TravelInput::Invalid => error
+        failure(422, error.code, error.message, error.field)
+      rescue ActiveRecord::RecordInvalid => error
+        field = error.record.errors.first.attribute.to_s
+        failure(422, 'invalid', '登録内容を確認してください', field)
+      rescue ActiveModel::RangeError
+        failure(422, 'out_of_range', '金額の上限を超えています')
+      end
+
+      def detail(trip)
+        trip.trip_expenses.load
+        summary(trip).merge(trip_expenses: trip.trip_expenses.map { |item| expense_fields(item) })
+      end
 
       def positive_integer(key)
         value = params[key]

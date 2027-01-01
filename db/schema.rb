@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2027_01_01_120000) do
+ActiveRecord::Schema[8.1].define(version: 2027_01_01_130000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -76,6 +76,19 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_01_120000) do
     t.datetime "created_at", precision: nil
     t.datetime "updated_at", precision: nil
     t.integer "company_id"
+  end
+
+  create_table "mobile_submissions", force: :cascade do |t|
+    t.integer "user_id", null: false
+    t.string "endpoint", null: false
+    t.uuid "request_key", null: false
+    t.string "body_digest", null: false
+    t.integer "schedule_id", null: false
+    t.text "response_body", null: false
+    t.datetime "created_at", null: false
+    t.index ["created_at"], name: "index_mobile_submissions_on_created_at"
+    t.index ["user_id", "endpoint", "request_key"], name: "unique_mobile_submission", unique: true
+    t.index ["user_id"], name: "index_mobile_submissions_on_user_id"
   end
 
   create_table "oauth_access_grants", force: :cascade do |t|
@@ -191,6 +204,7 @@ ActiveRecord::Schema[8.1].define(version: 2027_01_01_120000) do
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token"
   end
 
+  add_foreign_key "mobile_submissions", "users", on_delete: :cascade
   add_foreign_key "oauth_access_grants", "oauth_applications", column: "application_id"
   add_foreign_key "oauth_access_grants", "users", column: "resource_owner_id", on_delete: :cascade
   add_foreign_key "oauth_access_tokens", "oauth_applications", column: "application_id"

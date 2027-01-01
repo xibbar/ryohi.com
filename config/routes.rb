@@ -11,6 +11,8 @@ Ryohiseisan::Application.routes.draw do
         get 'me', to: 'travel#me'
         get 'companies', to: 'travel#companies'
         get 'companies/:company_id/options', to: 'travel#options'
+        post 'schedules', to: 'travel#create_schedule'
+        post 'schedules/:schedule_id/trip_expenses', to: 'travel#add_expense'
         get 'schedules', to: 'travel#schedules'
         get 'schedules/:schedule_id', to: 'travel#schedule'
         get 'employees/:employee_id/monthly_report', to: 'travel#monthly_report'
