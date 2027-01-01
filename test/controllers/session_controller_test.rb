@@ -38,11 +38,16 @@ class SessionControllerTest < ActionController::TestCase
     assert_equal response.content_type, 'application/pdf'
   end
 
-  test "ログイン画面のメニューとカルーセルがBootstrap 5の対象要素を参照する" do
+  test "ログイン画面のメニューと出張写真の初期表示" do
     get :new
     assert_select 'button[data-bs-toggle="collapse"][data-bs-target="#Navbar"]'
     assert_select '#Navbar.collapse.navbar-collapse', count: 1
-    assert_select '#topCarousel .carousel-item.active', count: 1
-    assert_select 'button[data-bs-target="#topCarousel"][data-bs-slide]', count: 2
+    images = css_select('[data-travel-banner] img')
+    assert_equal 11, images.size
+    assert_equal 11, images.map { |image| image['src'] }.uniq.size
+    assert_select '[data-travel-banner] img.is-current', count: 1
+    assert_select '[data-travel-banner] img:first-child.is-current[aria-hidden="false"]'
+    assert_select '[data-travel-banner] img[aria-hidden="true"]', count: 10
+    assert_select '[data-travel-banner] [data-bs-slide]', count: 0
   end
 end
