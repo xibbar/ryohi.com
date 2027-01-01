@@ -12,6 +12,27 @@ class MobileOauthTest < ActionDispatch::IntegrationTest
                 code_challenge: Base64.urlsafe_encode64(Digest::SHA256.digest(@verifier), padding: false) }
   end
 
+  test 'iPhone連携のログインと許可はCSRF保護下で送信元とトークンを維持する' do
+    previous = ActionController::Base.allow_forgery_protection
+    ActionController::Base.allow_forgery_protection = true
+    https!
+    origin = { 'Origin' => 'https://www.example.com' }
+    get '/oauth/authorize', params: @fields
+    follow_redirect!
+    assert_equal 'strict-origin', response.headers['Referrer-Policy']
+    token = css_select('form input[name="authenticity_token"]').first['value']
+    post signin_path, params: { login: @user.login, password: 'password1234', authenticity_token: token }, headers: origin
+    assert_response :redirect
+    follow_redirect!
+    assert_response :success
+    assert_equal 'strict-origin', response.headers['Referrer-Policy']
+    token = css_select('form input[name="authenticity_token"]').first['value']
+    post '/oauth/authorize', params: @fields.merge(authenticity_token: token), headers: origin
+    assert callback.fetch('code').present?
+  ensure
+    ActionController::Base.allow_forgery_protection = previous
+  end
+
   test 'Webログイン後に同意しコードを一度だけ交換できる' do
     get '/oauth/authorize', params: @fields
     assert_redirected_to root_path

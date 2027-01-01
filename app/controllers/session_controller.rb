@@ -7,7 +7,7 @@ class SessionController < ApplicationController
 
     if pending['until'] > Time.current.to_i
       response.headers['Cache-Control'] = 'no-store'
-      response.headers['Referrer-Policy'] = 'no-referrer'
+      response.headers['Referrer-Policy'] = 'strict-origin'
       response.headers['Content-Security-Policy'] = "default-src 'none'; style-src 'self'; frame-ancestors 'none'; base-uri 'none'"
       render :mobile_login, layout: false
     else
