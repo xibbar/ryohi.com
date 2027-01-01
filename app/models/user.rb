@@ -1,6 +1,7 @@
 class User < ActiveRecord::Base
   include CryptKey
   authenticates_with_sorcery!
+  after_update :revoke_mobile_access, if: -> { saved_change_to_crypted_password? || (saved_change_to_state? && !active?) }
 
   attr_accessor :password_confirmation, :current_password
 
@@ -106,6 +107,12 @@ class User < ActiveRecord::Base
   end
 
   private
+
+  def revoke_mobile_access
+    [Doorkeeper::AccessGrant, Doorkeeper::AccessToken].each do |model|
+      model.where(resource_owner_id: id, revoked_at: nil).update_all(revoked_at: Time.current)
+    end
+  end
 
   def create_login_key
     while login_key.blank? || User.find_by_login_key(login_key)

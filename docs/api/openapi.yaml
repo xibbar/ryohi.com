@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: 旅費com iPhone向けAPI
   version: 1.0.0-draft
-  description: 設計案。未実装。金額は日本円。認可コードフローはPKCE S256必須。
+  description: GETのみ実装。POSTと書き込み権限は計画中。金額は日本円。認可コードフローはPKCE S256必須。
 servers:
 - url: /api/v1
 paths:
@@ -179,6 +179,7 @@ paths:
         '500':
           $ref: '#/components/responses/E500'
     post:
+      x-implemented: false
       operationId: createSchedule
       summary: 出張と交通費の一括登録
       security:
@@ -302,6 +303,7 @@ paths:
           $ref: '#/components/responses/E500'
   /schedules/{schedule_id}/trip_expenses:
     post:
+      x-implemented: false
       operationId: addTripExpense
       summary: 交通費を追加して最新の出張詳細を返す
       security:
@@ -436,9 +438,10 @@ components:
         authorizationCode:
           authorizationUrl: /oauth/authorize
           tokenUrl: /oauth/token
+          refreshUrl: /oauth/token
           scopes:
             travel:read: 本人の旅費情報の参照
-            travel:write: 本人の旅費情報の登録と登録結果の参照
+            travel:write: 未実装。本人の旅費情報の登録と登録結果の参照
   responses:
     E400:
       description: JSONまたはクエリ不正

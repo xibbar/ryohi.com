@@ -122,6 +122,8 @@ GEM
     csv (3.4.0)
     daemons (1.4.1)
     date (3.7.1)
+    doorkeeper (6.0.0)
+      railties (>= 5)
     drb (2.3.2)
     erb (6.1.0)
     erubi (1.13.1)
@@ -442,6 +444,7 @@ DEPENDENCIES
   capistrano-rails
   capistrano3-puma
   csv
+  doorkeeper (~> 6.0.0)
   factory_bot_rails
   guard-test
   i18n-js
