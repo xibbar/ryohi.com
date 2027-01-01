@@ -15,6 +15,11 @@ class MobileOauthTest < ActionDispatch::IntegrationTest
   test 'Webログイン後に同意しコードを一度だけ交換できる' do
     get '/oauth/authorize', params: @fields
     assert_redirected_to root_path
+    follow_redirect!
+    assert_response :success
+    assert_select 'form[action="/"] input[autocomplete="username"]'
+    assert_select 'input[autocomplete="current-password"]'
+    assert_select 'script', count: 0
     sign_in
     follow_redirect!
     assert_response :success

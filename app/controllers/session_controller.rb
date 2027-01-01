@@ -2,6 +2,17 @@ class SessionController < ApplicationController
   before_action :require_login, except: [:new, :create, :download_ryohikitei]
 
   def new
+    pending = session[:mobile_login]
+    return unless pending && respond_to?(:oauth_authorization_path, true)
+
+    if pending['until'] > Time.current.to_i
+      response.headers['Cache-Control'] = 'no-store'
+      response.headers['Referrer-Policy'] = 'no-referrer'
+      response.headers['Content-Security-Policy'] = "default-src 'none'; style-src 'self'; frame-ancestors 'none'; base-uri 'none'"
+      render :mobile_login, layout: false
+    else
+      session.delete(:mobile_login)
+    end
   end
 
   def create

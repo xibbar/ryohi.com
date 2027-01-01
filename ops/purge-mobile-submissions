@@ -1,0 +1,7 @@
+#!/bin/bash
+# Run on the production host as the Docker operator. Skip rolling deploy overlap.
+set -euo pipefail
+export PATH=/usr/bin:/bin
+web=$(docker ps --filter name=ryohi-production-web-production- --format '{{.Names}}')
+[[ "$web" =~ ^ryohi-production-web-production-[0-9]{14}$ ]] || exit 1
+exec docker exec "$web" bundle exec rake mobile:purge_submissions

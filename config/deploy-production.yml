@@ -27,6 +27,7 @@ builder:
 deploy_timeout: 120
 env:
   clear:
+    RYOHI_MOBILE_API: "1"
     RAILS_MIN_THREADS: "1"
     RAILS_MAX_THREADS: "4"
     WEB_CONCURRENCY: "0"

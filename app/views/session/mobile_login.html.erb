@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>旅費com アプリ連携</title>
+  <%= stylesheet_link_tag "application" %>
+</head>
+<body class="bg-light">
+  <main class="container py-4">
+    <h1 class="h3 fw-bold">旅費com</h1>
+    <p>iPhoneアプリと連携するアカウントでログインしてください。</p>
+    <% if flash[:alert].present? %>
+      <p class="alert alert-danger" role="alert"><%= flash[:alert] %></p>
+    <% end %>
+    <%= form_with url: signin_path, local: true do %>
+      <%= label_tag :login, f(User, :login), class: 'form-label' %>
+      <%= text_field_tag :login, nil, required: true, autocomplete: 'username', autocapitalize: 'off', class: 'form-control mb-3' %>
+      <%= label_tag :password, f(User, :password), class: 'form-label' %>
+      <%= password_field_tag :password, nil, required: true, autocomplete: 'current-password', class: 'form-control mb-4' %>
+      <%= submit_tag 'ログイン', class: 'btn btn-primary w-100' %>
+    <% end %>
+  </main>
+</body>
+</html>

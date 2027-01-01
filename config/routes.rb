@@ -1,5 +1,7 @@
 Ryohiseisan::Application.routes.draw do
   if Rails.env.test? || ENV['RYOHI_MOBILE_API'] == '1'
+    get '/.well-known/apple-app-site-association', to: 'ios#association', format: false
+    get '/ios/callback', to: 'ios#callback', format: false
     get '/oauth/authorize', to: 'oauth/authorizations#new', as: :oauth_authorization
     post '/oauth/authorize', to: 'oauth/authorizations#create'
     delete '/oauth/authorize', to: 'oauth/authorizations#destroy'
