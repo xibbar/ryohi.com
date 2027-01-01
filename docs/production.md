@@ -34,3 +34,15 @@ bin/production-kamal accessory details db
 - 旧本番の最終ダンプを取り込むまでは本番DBを空に保つ。db:prepare や db:schema:load は実行しない。旧版のダンプは public スキーマ作成を含むため、既存の空スキーマとの重複に注意する。復元先の確認、書き込み停止、バックアップ、復元、件数照合、マイグレーションを順に行う。Web起動時には未適用のマイグレーションを検出して停止する。
 - 本番イメージでの起動前に管理画面の認証情報、メールとSSLの運用を確認する。新しいセッション鍵のため切り替え後は再ログインが必要。
 - 本番移行時に [バックアップ手順](db-backup.md) のコンテナ名とDB名を上記に合わせ、復元確認後にタイマーを有効にする。
+
+## iPhoneアプリの連携
+
+本番のWebコンテナは RYOHI_MOBILE_API=1 でOAuthとAPIを有効にする。停止時はこの設定を外して再デプロイする。関連付けは /.well-known/apple-app-site-association で配信し、アプリの署名と一致することを確認する。
+
+公開クライアントの登録には対象Webコンテナ内で次を実行する。同じ戻り先なら同じ公開IDを返す。アプリに秘密鍵を埋め込まない。
+
+```sh
+MOBILE_REDIRECT_URI=https://ryohi.com/ios/callback MOBILE_WRITE=1 bundle exec rake mobile:register
+```
+
+VPSのubuntuユーザーで ops/purge-mobile-submissions を ~/.local/bin/ryohi-purge-mobile-submissions に配置し、crontab で毎時17分に実行する。24時間を過ぎた再送用の記録だけが削除対象となる。稼働中の本番Webコンテナが1つに特定できない場合は実行せず、次の定期実行を待つ。
