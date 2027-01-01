@@ -12,35 +12,14 @@
   </h1>
   <div class="col-sm-4 fb-like float-end" data-href="https://ryohi.com/" data-layout="button_count" data-action="like" data-size="small" data-show-faces="true" data-share="true"></div>
 </div>
-<div id="topCarousel" class="carousel slide" data-bs-ride="carousel">
-  <div class="carousel-inner">
-    <div class="carousel-item active">
-      <%= image_tag 'ryohi.jpg', class: 'd-block w-100 img-fluid' %>
-    </div>
-    <div class="carousel-item">
-      <%= image_tag 'ryohi2.jpg', class: 'd-block w-100 img-fluid' %>
-    </div>
-    <div class="carousel-item">
-      <%= image_tag 'ryohi6.jpg', class: 'd-block w-100 img-fluid' %>
-    </div>
-    <div class="carousel-item">
-      <%= image_tag 'ryohi7.jpg', class: 'd-block w-100 img-fluid' %>
-    </div>
-    <div class="carousel-item">
-      <%= image_tag 'ryohi4.jpg', class: 'd-block w-100 img-fluid' %>
-    </div>
-    <div class="carousel-item">
-      <%= image_tag 'ryohi5.jpg', class: 'd-block w-100 img-fluid' %>
-    </div>
-  </div>
-  <button type="button" class="carousel-control-prev" data-bs-target="#topCarousel" data-bs-slide="prev">
-    <span class="carousel-control-prev-icon" aria-hidden="true"></span>
-    <span class="visually-hidden">Prev</span>
-  </button>
-  <button type="button" class="carousel-control-next" data-bs-target="#topCarousel" data-bs-slide="next">
-    <span class="carousel-control-next-icon" aria-hidden="true"></span>
-    <span class="visually-hidden">Next</span>
-  </button>
+<div class="travel-banner" data-travel-banner>
+  <% carousel_slides.to_a.shuffle.each_with_index do |(name, description), index| %>
+    <%= image_tag "carousel/#{name}.jpg", size: '1200x400',
+                  class: class_names('travel-photo', 'is-current': index.zero?),
+                  aria: { hidden: !index.zero? }, fetchpriority: index.zero? ? 'high' : 'low',
+                  alt: "旅費com 旅費精算書作成システム（#{description}）" %>
+  <% end %>
+  <button type="button" class="travel-toggle" hidden></button>
 </div>
 <p>
 <div class="card">

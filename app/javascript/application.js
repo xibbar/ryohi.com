@@ -1,4 +1,5 @@
 import { Popover, Tooltip } from 'bootstrap';
+import './travel_banner';
 import './schedule';
 import './monthly_report';
 
