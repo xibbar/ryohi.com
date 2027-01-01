@@ -135,6 +135,28 @@ class MobileOauthTest < ActionDispatch::IntegrationTest
     refresh(updated, status: :bad_request)
   end
 
+  test '登録にはクライアントの許可と本人の同意が必要で既存の権限は変わらない' do
+    sign_in
+    read_only = issue
+    @fields[:scope] = 'travel:read travel:write'
+    get '/oauth/authorize', params: @fields
+    assert_response :bad_request
+    @client.update!(scopes: @fields[:scope])
+    get '/oauth/authorize', params: @fields
+    assert_response :success
+    assert_select 'input[type=submit][value=?]', '登録と閲覧を許可する'
+    pair = exchange(consent)
+    assert_equal @fields[:scope], pair.fetch('scope')
+    assert_equal 'travel:read', refresh(read_only)['scope']
+    employee = create(:employee, company: create(:company, user: @user))
+    rate = create(:daily_allowance, company: employee.company)
+    post '/api/v1/schedules', as: :json,
+         headers: { 'Authorization' => "Bearer #{pair['access_token']}", 'Idempotency-Key' => SecureRandom.uuid },
+         params: { date: '2026-12-01', days: 1, business: '訪問', destination: '東京',
+                   employee_id: employee.id, daily_allowance_id: rate.id }
+    assert_response :created
+  end
+
   private
 
   def sign_in

@@ -5,6 +5,7 @@ Doorkeeper.configure do
   grant_flows %w[authorization_code]
   client_authentication :none
   default_scopes :'travel:read'
+  optional_scopes :'travel:write'
   enforce_configured_scopes
   force_pkce
   pkce_code_challenge_methods %w[S256]

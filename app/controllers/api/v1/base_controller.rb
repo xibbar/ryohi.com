@@ -15,6 +15,9 @@ module Api
       rescue_from ActiveRecord::RecordNotFound do
         failure(404, 'not_found', '対象が見つかりません')
       end
+      rescue_from ActionDispatch::Http::Parameters::ParseError do
+        failure(400, 'invalid_json', 'JSONを確認してください')
+      end
       rescue_from InvalidParameter do |error|
         failure(400, 'invalid_parameter', '入力形式が正しくありません', error.message)
       end
@@ -34,10 +37,11 @@ module Api
           return failure(401, 'unauthorized', '認証が必要です')
         end
 
-        return if token.acceptable?(['travel:read'])
+        scope = request.post? ? 'travel:write' : 'travel:read'
+        return if token.acceptable?([scope])
 
-        response.headers['WWW-Authenticate'] = 'Bearer error="insufficient_scope", scope="travel:read"'
-        failure(403, 'insufficient_scope', '閲覧権限がありません')
+        response.headers['WWW-Authenticate'] = %(Bearer error="insufficient_scope", scope="#{scope}")
+        failure(403, 'insufficient_scope', '必要な権限がありません')
       end
 
       def require_subscription
