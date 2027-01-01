@@ -40,7 +40,7 @@ Ryohiseisan::Application.routes.draw do
     end
     resources :trip_expenses do
       member do
-        get 'add_template'
+        post 'add_template'
       end
       collection do
         post 'merge_template'

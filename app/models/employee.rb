@@ -8,7 +8,7 @@ class Employee < ActiveRecord::Base
   validates :name, presence: true
 
   def monthly_total(year, month)
-    schedules.where("to_char(date, 'yyyy-mm') = ?", Date.new(year,month,1).strftime("%Y-%m")).reorder(date: :asc).to_a.sum{|s|s.total}
+    MonthlyReport.new(self, Date.new(year, month, 1)).total
   end
 
 end

@@ -1,10 +1,9 @@
 class TripExpensesController < ApplicationController
   before_action :require_login
-  # before_action :expired_confirm, except: [ :index, :change_company ]
+  before_action :expired_confirm
   before_action :set_schedule
 
   def new
-    # @trip_expense = TripExpense.new(schedule: @schedule)
     @trip_expense = @schedule.trip_expenses.build
   end
 
@@ -41,13 +40,12 @@ class TripExpensesController < ApplicationController
   end
 
   def merge_template
-    expense_template = ExpenseTemplate.where( id: params[:expense_template_id] ).first
-    if expense_template
-      return_data = { section: expense_template.section, round: expense_template.round, way: expense_template.way, price: expense_template.price }
-    else
-      return_data = { section: '', round: true, way: '', price: '' }
+    if params[:expense_template_id].blank?
+      return render json: { section: '', round: true, way: '', price: '' }
     end
-    render json: return_data
+
+    template = @schedule.employee.company.expense_templates.find(params[:expense_template_id])
+    render json: template.slice(:section, :round, :way, :price)
   end
 
   def add_template

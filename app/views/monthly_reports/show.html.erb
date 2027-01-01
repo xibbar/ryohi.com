@@ -28,7 +28,7 @@
         <th><%= f Schedule, :daily_allowance_amount %>/<%= f Schedule, :accommodation_charge_amount %></th>
         <th><%= f Schedule, :destination %>/<%= f Schedule, :business %></th>
       </tr>
-      <% @schedules.each do |schedule| %>
+      <% @report.schedules.each do |schedule| %>
         <tr>
           <td class='hidden-print'>
             <%= link_to t("link.edit"), edit_schedule_path(schedule), class: 'btn btn-warning btn-sm' %>
@@ -57,7 +57,7 @@
       <th><%= f(TripExpense, :way) %></td>
       <th><%= f(TripExpense, :price) %></td>
     </tr>
-    <% @schedules.each do |schedule| %>
+    <% @report.schedules.each do |schedule| %>
       <% schedule.trip_expenses.each do |trip_expense| %>
         <tr>
           <td><%= schedule.date %></td>
@@ -82,10 +82,10 @@
         <th class='text-end'><%= f Schedule, :total %></th>
       </tr>
       <tr>
-        <td class='text-end'><%= number_with_delimiter @schedules.sum(:daily_allowance_amount)%><%=t 'yen' %></td>
-        <td class='text-end'><%= number_with_delimiter @schedules.sum(:accommodation_charge_amount)%><%=t 'yen' %></td>
-        <td class='text-end'><%= number_with_delimiter @schedules.to_a.sum{|s|s.trip_expenses.sum(:price)}%><%=t 'yen' %></td>
-        <td class='text-end'><strong><%= number_with_delimiter @schedules.to_a.sum{|s|s.total}%><%=t 'yen' %></strong></td>
+        <td class='text-end'><%= number_with_delimiter @report.daily_allowance_amount%><%=t 'yen' %></td>
+        <td class='text-end'><%= number_with_delimiter @report.accommodation_charge_amount%><%=t 'yen' %></td>
+        <td class='text-end'><%= number_with_delimiter @report.transport_amount%><%=t 'yen' %></td>
+        <td class='text-end'><strong><%= number_with_delimiter @report.total%><%=t 'yen' %></strong></td>
       </tr>
   </table>
 </div>

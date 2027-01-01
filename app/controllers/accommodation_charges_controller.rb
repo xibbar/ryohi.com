@@ -61,11 +61,11 @@ class AccommodationChargesController < ApplicationController
   private
 
   def set_accommodation_charge
-    @accommodation_charge = AccommodationCharge.find(params[:id])
+    @accommodation_charge = @company.accommodation_charges.find(params[:id])
   end
 
   def accommodation_charge_params
-    params.require(:accommodation_charge).permit(:company_id, :name, :amount)
+    params.require(:accommodation_charge).permit(:name, :amount)
   end
 
   def set_company
