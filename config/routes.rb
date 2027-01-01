@@ -1,4 +1,22 @@
 Ryohiseisan::Application.routes.draw do
+  if Rails.env.test? || ENV['RYOHI_MOBILE_API'] == '1'
+    get '/oauth/authorize', to: 'oauth/authorizations#new', as: :oauth_authorization
+    post '/oauth/authorize', to: 'oauth/authorizations#create'
+    delete '/oauth/authorize', to: 'oauth/authorizations#destroy'
+    post '/oauth/token', to: 'oauth/tokens#create'
+    post '/oauth/revoke', to: 'oauth/tokens#revoke'
+
+    namespace :api, defaults: { format: :json } do
+      namespace :v1 do
+        get 'me', to: 'travel#me'
+        get 'companies', to: 'travel#companies'
+        get 'companies/:company_id/options', to: 'travel#options'
+        get 'schedules', to: 'travel#schedules'
+        get 'schedules/:schedule_id', to: 'travel#schedule'
+        get 'employees/:employee_id/monthly_report', to: 'travel#monthly_report'
+      end
+    end
+  end
   get "/up", to: ->(_env) { [200, { "Content-Type" => "text/plain" }, ["ok"]] }
 
   get "monthly_report/export_to_yayoi/:company_id/:from_month/:to_month", to: 'monthly_reports#export_to_yayoi'

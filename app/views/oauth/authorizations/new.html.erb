@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>旅費com アプリ連携</title>
+</head>
+<body>
+  <main>
+    <h1>旅費com アプリ連携</h1>
+    <p><%= current_user.name %> さんの旅費情報を「<%= @client.name %>」に共有しますか？</p>
+    <p>会社、社員、単価、交通費テンプレート、出張明細、月報を閲覧できます。登録・変更・削除はできません。</p>
+    <p>許可すると、アプリは連携を解除するまでアクセスを更新できます。</p>
+    <% { post: '閲覧を許可する', delete: '許可しない' }.each do |method, label| %>
+      <%= form_tag oauth_authorization_path, method: method do %>
+        <% @fields.each do |key, value| %>
+          <%= hidden_field_tag key, value, id: nil %>
+        <% end %>
+        <%= submit_tag label %>
+      <% end %>
+    <% end %>
+  </main>
+</body>
+</html>

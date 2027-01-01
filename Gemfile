@@ -7,6 +7,7 @@ gem 'rails', '~> 8.1.4'
 gem 'pg'
 
 gem 'sorcery'
+gem 'doorkeeper', '~> 6.0.0'
 gem 'kaminari'
 gem 'jquery-rails'
 gem 'rabl'

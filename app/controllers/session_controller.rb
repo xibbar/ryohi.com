@@ -5,7 +5,12 @@ class SessionController < ApplicationController
   end
 
   def create
+    pending = session[:mobile_login]
     if login(params[:login], params[:password])
+      session.delete(:mobile_login)
+      if pending && pending['until'] > Time.current.to_i
+        return redirect_to oauth_authorization_path(pending['fields']) if respond_to?(:oauth_authorization_path, true)
+      end
       redirect_to schedules_path, notice: t('notice.login_successfull')
     else
       flash[:alert] = t('alert.failer_login')

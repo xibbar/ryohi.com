@@ -1,12 +1,45 @@
 # 旅費comのiPhone連携とAPI v1
 
-調査基準は master の ff7a885（PR #68）。以下は静的調査と設計案。APIルート、認証情報、DB変更はまだない。[OpenAPI草案](openapi.yaml) は業務APIの契約を記述する。例は架空のデータ。
+調査基準は master の ff7a885（PR #68）。Phase 2まで実装。OAuthと参照APIは初期状態ではテスト環境のみ有効。[OpenAPI草案](openapi.yaml) は業務APIの契約を記述する。例は架空のデータ。
 
 ## 最初に実現すること
 
 外出先で社員を選び、出張と交通費を一度に登録する。通信が途中で切れても同じ操作を再送でき、帰社後には既存Webの月報で同じ金額を確認できる。RailsとPostgreSQLを引き続き使用し、WebとAPIで計算、所属確認、集計を共有する。最初はオンライン限定。会社・社員・単価の管理、印刷、弥生出力、アカウント管理はWebに残す。
 
-## Phase 1での変更（ローカル実装）
+## Phase 2の使い方
+
+Doorkeeper 6を使い、認可コード、更新、失効と6つのGETを実装した。テスト環境は常に有効。その他の環境では起動時に `RYOHI_MOBILE_API=1` がある場合だけルートを追加する。新しいテーブルはユーザーのパスワード変更・無効化でも参照するため、フラグにかかわらず新しいコードの起動前にマイグレーションを適用する。
+
+### ローカル検証
+
+開発用DBにのみ適用し、コールバックにはアプリで管理するHTTPS URLを指定する。以下の example.test は説明用。登録タスクが表示する公開用の client_id を使う。同一URLで再実行すると同じIDを返す。
+
+```sh
+docker compose up -d db
+docker compose run --rm web bundle exec rails db:migrate
+docker compose run --rm -e MOBILE_REDIRECT_URI=https://app.example.test/callback web bundle exec rake mobile:register
+docker compose run --rm --service-ports -e RYOHI_MOBILE_API=1 web
+```
+
+通常のwebサービスが起動中なら同じポートを使うので先に停止する。自動検証は `docker compose --profile test run --rm test`。テストは架空の利用者とクライアントを作るため事前登録は不要。
+
+### クライアントの手順
+
+1. 認可要求ごとにランダムな state と verifier を作る。GET /oauth/authorize に client_id、登録時と完全一致する redirect_uri、response_type=code、scope=travel:read、state、code_challenge_method=S256、code_challenge を送る。challenge は verifier のSHA-256をパディングなしのBase64URLで表す。verifier は43〜128文字の英数字と記号 - . _ ~ に限定する。
+2. 既存ログイン後、本人が閲覧を許可または拒否する。アプリは戻り先と state を照合する。拒否時は error=access_denied。認可コードは5分以内に一度だけ交換できる。
+3. POST /oauth/token に grant_type=authorization_code、client_id、redirect_uri、code、code_verifier を送る。OAuthのトークン取得・更新・失効では application/x-www-form-urlencoded の本文を使う。クエリやクライアント秘密鍵は使わない。
+4. GET /api/v1/me などのリクエストに `Authorization: Bearer <access_token>` を付ける。期限切れの契約では /me のみ利用可能。ほかの業務APIは403となる。WebのCookieだけでは401。
+5. 更新は POST /oauth/token に grant_type=refresh_token、client_id、refresh_token を送る。成功時に新しいペアを保存し、旧ペアを破棄する。更新トークンの有効期間は発行から30日。更新の同時実行や旧トークンでの再試行は同じ系列の失効につながる。結果不明時は再認可する。
+6. 解除は POST /oauth/revoke に client_id と token（最新の更新トークン）を送る。端末からもペアを消去する。各認可が独立した系列になる。
+
+### 公開前の確認
+
+- iOS側のUniversal Links、関連ドメイン、正規の戻り先URLを確定し、テストアカウントで実機確認する。プロキシと監視基盤のログに認証情報が残らないことも確認する。
+- レート制限はRailsのキャッシュを使い、IPごとに認可とトークン処理は各60回/分、参照APIは180回/分。複数プロセス化の際は共有ストアを検討する。
+- 公開前に旧データの欠損と範囲外の値を点検し、トークン履歴の保存期間と削除運用を決める。使用済み更新トークンは再利用の検知に使う。
+- [OAuth統合テスト](../../test/controllers/mobile_oauth_test.rb) と [参照API統合テスト](../../test/controllers/mobile_api_test.rb) を参照。登録APIと travel:write はPhase 3の設計案。
+
+## Phase 1での変更（PR #69）
 
 - Webの出張作成・更新は [Schedule#save_for](../../app/models/schedule.rb) を共有する。更新対象は呼び出し元で必ず本人の schedules から取得し、許可した入力項目だけを渡す。変更後の社員は本人の有効社員、日当と宿泊費はその社員の会社に限定する。
 - 宿泊費の所属は親の会社で固定。交通費のテンプレートは出張の会社に限定し、登録はPOSTのみ。交通費にも出張詳細と同じ期限確認を適用する。Webの出張一覧の閲覧条件は維持する。
@@ -51,9 +84,9 @@
 ## 認証とアクセス制御
 
 1. iPhoneは公開クライアントとし、[ASWebAuthenticationSession](https://developer.apple.com/documentation/authenticationservices/aswebauthenticationsession) から /oauth/authorize を開く。[RFC 8252](https://www.rfc-editor.org/rfc/rfc8252.html) に沿って認可コードとPKCE S256を使う。登録済みのアプリ専用HTTPSリダイレクトURIを厳密に照合し、state を検証する。アプリに共通秘密鍵や利用者パスワードを保存しない。
-2. 既存のWebログイン後、サーバー側に保管した認可要求に戻す。任意URLへの転送は許さない。承認後、使い切りコードと verifier を /oauth/token で交換。OAuth発行ライブラリの選定、アプリの関連ドメイン設定と実機検証は別工程。
-3. [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700.html) を踏まえ、短命の不透明なアクセストークン（案15分）と端末別の更新トークン（案30日）を採用。更新時はローテーションし、再利用検知時は同じ端末の系列を失効。端末側は更新を直列化し、更新トークンを[Keychain](https://developer.apple.com/documentation/security/keychain-services)に保存。ログアウトは /oauth/revoke と端末内の削除。パスワード変更や無効化時は全端末失効。
-4. Api::V1::BaseController は ActionController::API を使い、HTTPSの Authorization ヘッダーでのみBearerを受理。Cookie単独は401。GETは travel:read、POSTは travel:write。毎回ユーザーの active? と expired? を確認。現行Webは出張一覧が期限チェック対象外で交通費側もチェックが無効。API案は期限当日まで通常利用、翌日から /me のみ許可。期限未設定なら expired は false。
+2. 既存のWebログイン後、Railsの暗号化セッションに5分間保持した認可要求に戻す。任意URLへの転送は許さない。承認後、使い切りコードと verifier を /oauth/token で交換。アプリの関連ドメイン設定と実機検証は別工程。
+3. [RFC 9700](https://www.rfc-editor.org/rfc/rfc9700.html) を踏まえ、短命の不透明なアクセストークン（15分）と端末別の更新トークン（30日）を採用。更新時はローテーションし、再利用検知時は同じ端末の系列を失効。端末側は更新を直列化し、更新トークンを[Keychain](https://developer.apple.com/documentation/security/keychain-services)に保存。ログアウトは /oauth/revoke と端末内の削除。パスワード変更や無効化時は全端末失効。
+4. Api::V1::BaseController は ActionController::API を使い、HTTPSの Authorization ヘッダーでのみBearerを受理。Cookie単独は401。GETは travel:read、POSTは travel:write。毎回ユーザーの active? と expired? を確認。現行Webは出張一覧が期限チェック対象外で交通費側もチェックが無効。APIは期限当日まで通常利用、翌日から /me のみ許可。期限未設定なら expired は false。
 5. 本人の companies / employees / schedules の範囲で検索し、明細は対象出張経由に限定。同じ本人の別会社の単価も不可。論理削除済み社員や所有範囲外のIDは存在しない場合と同じ404。管理者認証を流用しない。
 6. Rails、プロキシ、障害通知で認可ヘッダー、コード、verifier、トークン、出張内容を記録しない。認可・更新と業務APIに個別の頻度制限を設ける。応答は Cache-Control: no-store。ログにはリクエストID、ルート名、ステータス、所要時間のみを基本とする。
 
