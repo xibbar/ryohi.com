@@ -8,7 +8,9 @@ class SchedulesController < ApplicationController
       @target_month = Date.today.beginning_of_month
     end
 
-    @schedules = current_user.schedules.where(date: @target_month..@target_month.end_of_month).order(date: "DESC")
+    @schedules = current_user.schedules.departing_in(@target_month)
+                             .preload(:trip_expenses, employee: :company)
+                             .reorder(date: :desc, id: :desc)
   end
 
   def new
@@ -21,10 +23,9 @@ class SchedulesController < ApplicationController
   end
 
   def create
-    @schedule = Schedule.new(schedule_params)
+    @schedule = Schedule.new
     @employees = current_user.employees
-    @schedule.employee = nil unless current_user.employee_ids.include?(@schedule.employee_id)
-    if @schedule.save
+    if @schedule.save_for(current_user, schedule_params)
       redirect_to @schedule , notice: t('notice.create', model_name: f(Schedule)) 
     else
       render action: 'new'
@@ -43,7 +44,7 @@ class SchedulesController < ApplicationController
   def update
     @schedule = current_user.schedules.find(params[:id])
     @employees = current_user.employees
-    if @schedule.update(schedule_params)
+    if @schedule.save_for(current_user, schedule_params)
       redirect_to @schedule, notice: t('notice.update', model_name: f(Schedule)) 
     else
       render action: 'edit'

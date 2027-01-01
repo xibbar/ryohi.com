@@ -30,7 +30,7 @@
       </tr>
       <tr>
         <th><%= f Schedule, :trip_expense_total %></th>
-        <td><%= number_with_delimiter @schedule.trip_expenses.sum(:price)%><%=t 'yen' %></td>
+        <td><%= number_with_delimiter @schedule.transport_amount%><%=t 'yen' %></td>
       </tr>
       <tr>
         <th><%= f Schedule, :total %></th>

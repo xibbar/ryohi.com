@@ -9,8 +9,7 @@ class MonthlyReportsController < ApplicationController
 
   def show
     @employee = current_user.employees.find(params[:employee_id])
-    @schedules = @employee.schedules.where("to_char(date, 'yyyy-mm') = ?", @date.strftime("%Y-%m")).reorder(date: :asc)
-    # @schedules = Schedule.where("to_char(date, 'yyyy-mm') = ?", @date.strftime("%Y-%m"))
+    @report = MonthlyReport.new(@employee, @date)
   end
 
   def export_to_yayoi

@@ -1,0 +1,900 @@
+openapi: 3.1.0
+info:
+  title: 旅費com iPhone向けAPI
+  version: 1.0.0-draft
+  description: 設計案。未実装。金額は日本円。認可コードフローはPKCE S256必須。
+servers:
+- url: /api/v1
+paths:
+  /me:
+    get:
+      operationId: getMe
+      summary: 本人と利用期限の状態
+      security:
+      - mobile:
+        - travel:read
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Me'
+                additionalProperties: false
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /companies:
+    get:
+      operationId: listCompanies
+      summary: 所有する会社
+      security:
+      - mobile:
+        - travel:read
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Company'
+                additionalProperties: false
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /companies/{company_id}/options:
+    get:
+      operationId: getOptions
+      summary: 会社別の社員・単価・交通費候補
+      security:
+      - mobile:
+        - travel:read
+      parameters:
+      - name: company_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Options'
+                additionalProperties: false
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /schedules:
+    get:
+      operationId: listSchedules
+      summary: 出発月別の出張一覧（日付とIDの降順）
+      security:
+      - mobile:
+        - travel:read
+      parameters:
+      - name: month
+        in: query
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
+      - name: employee_id
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          default: 1
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                - meta
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ScheduleSummary'
+                  meta:
+                    type: object
+                    required:
+                    - page
+                    - per_page
+                    - has_next
+                    properties:
+                      page:
+                        type: integer
+                        minimum: 1
+                      per_page:
+                        type: integer
+                        const: 20
+                      has_next:
+                        type: boolean
+                    additionalProperties: false
+                additionalProperties: false
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+    post:
+      operationId: createSchedule
+      summary: 出張と交通費の一括登録
+      security:
+      - mobile:
+        - travel:write
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: 登録操作ごとに発行し、同じ操作の再送時は24時間以内に再利用
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleInput'
+            example:
+              employee_id: 3
+              date: '2026-12-16'
+              days: 1
+              destination: 仙台
+              business: 打ち合わせ
+              daily_allowance_id: 4
+              trip_expenses:
+              - section: 東京〜仙台
+                way: 新幹線
+                round: true
+                price: 22400
+      responses:
+        '201':
+          description: 登録済み
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Schedule'
+                additionalProperties: false
+              example:
+                data:
+                  id: 21
+                  employee_id: 3
+                  date: '2026-12-16'
+                  days: 1
+                  destination: 仙台
+                  business: 打ち合わせ
+                  daily_allowance_id: 4
+                  trip_expenses:
+                  - id: 32
+                    section: 東京〜仙台
+                    way: 新幹線
+                    round: true
+                    price: 22400
+                  accommodation_charge_id: null
+                  daily_allowance_amount: 2500
+                  accommodation_charge_amount: 0
+                  transport_amount: 22400
+                  total: 24900
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '415':
+          $ref: '#/components/responses/E415'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /schedules/{schedule_id}:
+    get:
+      operationId: getSchedule
+      summary: 交通費を含む出張詳細
+      security:
+      - mobile:
+        - travel:read
+      parameters:
+      - name: schedule_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Schedule'
+                additionalProperties: false
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /schedules/{schedule_id}/trip_expenses:
+    post:
+      operationId: addTripExpense
+      summary: 交通費を追加して最新の出張詳細を返す
+      security:
+      - mobile:
+        - travel:write
+      parameters:
+      - name: schedule_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+        description: 登録操作ごとに発行し、同じ操作の再送時は24時間以内に再利用
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExpenseInput'
+            example:
+              section: 東京〜仙台
+              way: 新幹線
+              round: true
+              price: 22400
+      responses:
+        '201':
+          description: 登録済み
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/Schedule'
+                additionalProperties: false
+              example:
+                data:
+                  id: 21
+                  employee_id: 3
+                  date: '2026-12-16'
+                  days: 1
+                  destination: 仙台
+                  business: 打ち合わせ
+                  daily_allowance_id: 4
+                  trip_expenses:
+                  - id: 32
+                    section: 東京〜仙台
+                    way: 新幹線
+                    round: true
+                    price: 22400
+                  accommodation_charge_id: null
+                  daily_allowance_amount: 2500
+                  accommodation_charge_amount: 0
+                  transport_amount: 22400
+                  total: 24900
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '409':
+          $ref: '#/components/responses/E409'
+        '415':
+          $ref: '#/components/responses/E415'
+        '422':
+          $ref: '#/components/responses/E422'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+  /employees/{employee_id}/monthly_report:
+    get:
+      operationId: getMonthlyReport
+      summary: 社員別の月間合計（全件）
+      security:
+      - mobile:
+        - travel:read
+      parameters:
+      - name: employee_id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      - name: month
+        in: query
+        required: true
+        schema:
+          type: string
+          pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
+      responses:
+        '200':
+          description: 成功
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - data
+                properties:
+                  data:
+                    $ref: '#/components/schemas/MonthlyReport'
+                additionalProperties: false
+        '400':
+          $ref: '#/components/responses/E400'
+        '401':
+          $ref: '#/components/responses/E401'
+        '403':
+          $ref: '#/components/responses/E403'
+        '404':
+          $ref: '#/components/responses/E404'
+        '429':
+          $ref: '#/components/responses/E429'
+        '500':
+          $ref: '#/components/responses/E500'
+components:
+  securitySchemes:
+    mobile:
+      type: oauth2
+      flows:
+        authorizationCode:
+          authorizationUrl: /oauth/authorize
+          tokenUrl: /oauth/token
+          scopes:
+            travel:read: 本人の旅費情報の参照
+            travel:write: 本人の旅費情報の登録と登録結果の参照
+  responses:
+    E400:
+      description: JSONまたはクエリ不正
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E401:
+      description: 認証が必要
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+            example: Bearer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E403:
+      description: 権限不足・利用期限切れ
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E404:
+      description: 対象なし・対象外の所属
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E409:
+      description: 同じキーで異なる内容を送信
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E415:
+      description: JSON以外の入力
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E422:
+      description: 入力値の検証エラー
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E429:
+      description: リクエスト過多
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    E500:
+      description: 内部エラー
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Me:
+      type: object
+      required:
+      - id
+      - expired
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        expired:
+          type: boolean
+      additionalProperties: false
+    Company:
+      type: object
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+          pattern: \S
+      additionalProperties: false
+    Employee:
+      type: object
+      required:
+      - id
+      - name
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+          pattern: \S
+      additionalProperties: false
+    DailyAllowance:
+      type: object
+      required:
+      - id
+      - name
+      - one_day_allowance
+      - accommodation_day_allowance
+      - return_day_allowance
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+          pattern: \S
+        one_day_allowance:
+          type: integer
+        accommodation_day_allowance:
+          type: integer
+        return_day_allowance:
+          type: integer
+      additionalProperties: false
+    AccommodationCharge:
+      type: object
+      required:
+      - id
+      - name
+      - amount
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        name:
+          type: string
+          pattern: \S
+        amount:
+          type: integer
+      additionalProperties: false
+    ExpenseTemplate:
+      type: object
+      required:
+      - id
+      - section
+      - way
+      - round
+      - price
+      - needs_review
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        section:
+          type: string
+          pattern: \S
+        way:
+          type: string
+          pattern: \S
+        round:
+          type: boolean
+        price:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+          description: 往復時は往復分の総額（円）
+        needs_review:
+          type: boolean
+      additionalProperties: false
+    Options:
+      type: object
+      required:
+      - employees
+      - daily_allowances
+      - accommodation_charges
+      - expense_templates
+      properties:
+        employees:
+          type: array
+          items:
+            $ref: '#/components/schemas/Employee'
+        daily_allowances:
+          type: array
+          items:
+            $ref: '#/components/schemas/DailyAllowance'
+        accommodation_charges:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccommodationCharge'
+        expense_templates:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExpenseTemplate'
+      additionalProperties: false
+    ExpenseInput:
+      type: object
+      required:
+      - section
+      - way
+      - round
+      - price
+      properties:
+        section:
+          type: string
+          pattern: \S
+        way:
+          type: string
+          pattern: \S
+        round:
+          type: boolean
+        price:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+          description: 往復時は往復分の総額（円）
+      additionalProperties: false
+    TripExpense:
+      type: object
+      required:
+      - id
+      - section
+      - way
+      - round
+      - price
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        section:
+          type: string
+          pattern: \S
+        way:
+          type: string
+          pattern: \S
+        round:
+          type: boolean
+        price:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+          description: 往復時は往復分の総額（円）
+      additionalProperties: false
+    ScheduleInput:
+      type: object
+      required:
+      - employee_id
+      - date
+      - days
+      - destination
+      - business
+      - daily_allowance_id
+      properties:
+        employee_id:
+          type: integer
+          minimum: 1
+        date:
+          type: string
+          format: date
+        days:
+          type: integer
+          minimum: 1
+          maximum: 30
+        destination:
+          type: string
+          pattern: \S
+        business:
+          type: string
+          pattern: \S
+        daily_allowance_id:
+          type: integer
+          minimum: 1
+        accommodation_charge_id:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+        trip_expenses:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExpenseInput'
+          maxItems: 50
+      additionalProperties: false
+      if:
+        properties:
+          days:
+            const: 1
+      then:
+        properties:
+          accommodation_charge_id:
+            type: 'null'
+      else:
+        required:
+        - accommodation_charge_id
+        properties:
+          accommodation_charge_id:
+            type: integer
+            minimum: 1
+    ScheduleSummary:
+      type: object
+      required:
+      - id
+      - employee_id
+      - date
+      - days
+      - destination
+      - business
+      - daily_allowance_id
+      - accommodation_charge_id
+      - daily_allowance_amount
+      - accommodation_charge_amount
+      - transport_amount
+      - total
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        employee_id:
+          type: integer
+          minimum: 1
+        date:
+          type: string
+          format: date
+        days:
+          type: integer
+          minimum: 1
+          maximum: 30
+        destination:
+          type: string
+          pattern: \S
+        business:
+          type: string
+          pattern: \S
+        daily_allowance_id:
+          type: integer
+          minimum: 1
+        accommodation_charge_id:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+        daily_allowance_amount:
+          type: integer
+        accommodation_charge_amount:
+          type: integer
+        transport_amount:
+          type: integer
+        total:
+          type: integer
+      additionalProperties: false
+    Schedule:
+      type: object
+      required:
+      - id
+      - employee_id
+      - date
+      - days
+      - destination
+      - business
+      - daily_allowance_id
+      - accommodation_charge_id
+      - daily_allowance_amount
+      - accommodation_charge_amount
+      - transport_amount
+      - total
+      - trip_expenses
+      properties:
+        id:
+          type: integer
+          minimum: 1
+        employee_id:
+          type: integer
+          minimum: 1
+        date:
+          type: string
+          format: date
+        days:
+          type: integer
+          minimum: 1
+          maximum: 30
+        destination:
+          type: string
+          pattern: \S
+        business:
+          type: string
+          pattern: \S
+        daily_allowance_id:
+          type: integer
+          minimum: 1
+        accommodation_charge_id:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+        daily_allowance_amount:
+          type: integer
+        accommodation_charge_amount:
+          type: integer
+        transport_amount:
+          type: integer
+        total:
+          type: integer
+        trip_expenses:
+          type: array
+          items:
+            $ref: '#/components/schemas/TripExpense'
+      additionalProperties: false
+    MonthlyReport:
+      type: object
+      required:
+      - employee_id
+      - month
+      - schedule_count
+      - daily_allowance_amount
+      - accommodation_charge_amount
+      - transport_amount
+      - total
+      properties:
+        employee_id:
+          type: integer
+          minimum: 1
+        month:
+          type: string
+          pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
+        schedule_count:
+          type: integer
+          minimum: 0
+        daily_allowance_amount:
+          type: integer
+        accommodation_charge_amount:
+          type: integer
+        transport_amount:
+          type: integer
+        total:
+          type: integer
+      additionalProperties: false
+    Error:
+      type: object
+      required:
+      - errors
+      properties:
+        errors:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required:
+            - code
+            - field
+            - message
+            properties:
+              code:
+                type: string
+                pattern: \S
+              field:
+                type:
+                - string
+                - 'null'
+              message:
+                type: string
+                pattern: \S
+            additionalProperties: false
+      additionalProperties: false

@@ -69,14 +69,14 @@ class TripExpensesControllerTest < ActionController::TestCase
   end
 
   test "should add expense_template" do
-    get :add_template, params: {schedule_id: @schedule.id, id: @trip_expense.id}
+    post :add_template, params: {schedule_id: @schedule.id, id: @trip_expense.id}
     assert_redirected_to schedule_path(@schedule)
     assert_equal I18n.t('notice.add', model_name: ExpenseTemplate.model_name.human), flash[:notice]
   end
 
   test "should fail to add expense_template" do
     @trip_expense.update(section: @expense_template.section)
-    get :add_template, params: {schedule_id: @schedule.id, id: @trip_expense.id}
+    post :add_template, params: {schedule_id: @schedule.id, id: @trip_expense.id}
     assert_redirected_to schedule_path(@schedule)
     assert_equal I18n.t('alert.taken'), flash[:alert]
   end
