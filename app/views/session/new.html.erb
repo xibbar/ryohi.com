@@ -6,13 +6,13 @@
   js.src = 'https://connect.facebook.net/ja_JP/sdk.js#xfbml=1&version=v3.0&appId=268758906470077&autoLogAppEvents=1';
   fjs.parentNode.insertBefore(js, fjs);
 }(document, 'script', 'facebook-jssdk'));</script>
-<div class="row">
+<div class="row gx-0 travel-width">
   <h1 class="col-sm-8">
     <%=t 'app_name' %>
   </h1>
   <div class="col-sm-4 fb-like float-end" data-href="https://ryohi.com/" data-layout="button_count" data-action="like" data-size="small" data-show-faces="true" data-share="true"></div>
 </div>
-<div class="travel-banner" data-travel-banner>
+<div class="travel-banner travel-width" data-travel-banner>
   <% carousel_slides.to_a.shuffle.each_with_index do |(name, description), index| %>
     <%= image_tag "carousel/#{name}.jpg", size: '1200x400',
                   class: class_names('travel-photo', 'is-current': index.zero?),
@@ -27,7 +27,7 @@
   </button>
 </div>
 
-<div class="travel-guide">
+<div class="travel-guide travel-width">
   <section>
     <h2><%= t '.headline' %></h2>
     <p><%= t '.overview' %></p>

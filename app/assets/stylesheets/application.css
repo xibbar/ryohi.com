@@ -3,9 +3,13 @@
  *= require_self
  */
 
-.travel-guide {
+.travel-width {
   max-width: 64rem;
-  margin: 2rem auto;
+  margin-inline: auto;
+}
+
+.travel-guide {
+  margin-block: 2rem;
   line-height: 1.85;
   color: #263c50;
   line-break: strict;
