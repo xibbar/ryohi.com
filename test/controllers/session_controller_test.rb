@@ -48,6 +48,7 @@ class SessionControllerTest < ActionController::TestCase
     assert_select '[data-travel-banner] img.is-current', count: 1
     assert_select '[data-travel-banner] img:first-child.is-current[aria-hidden="false"]'
     assert_select '[data-travel-banner] img[aria-hidden="true"]', count: 10
+    assert_select '[data-travel-banner] button.travel-next[type="button"][aria-label="次の画像"]', count: 1
     assert_select '[data-travel-banner] [data-bs-slide]', count: 0
   end
 end

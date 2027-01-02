@@ -105,39 +105,47 @@
   width: 100%;
   height: auto;
   opacity: 0;
-  transition: opacity 0s 1.4s;
   z-index: 0;
 }
 
 /* Keep the previous image opaque underneath while the new photo fades in. */
+.travel-photo.is-previous {
+  opacity: 1;
+}
+
 .travel-photo.is-current {
   z-index: 1;
   opacity: 1;
   transition: opacity 1.4s ease;
 }
 
-.travel-toggle {
+.travel-banner > button {
   position: absolute;
   bottom: 8px;
-  left: 8px;
   z-index: 2;
-  width: 32px;
-  height: 32px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
   border: 0;
   border-radius: 50%;
-  background: #071e42b3;
+  background: #071e42cc;
   color: white;
   opacity: 0;
   transition: opacity .2s;
 }
 
-.travel-banner:hover .travel-toggle,
-.travel-toggle:focus-visible {
+.travel-next { right: 8px; }
+.travel-toggle { left: 8px; }
+
+.travel-banner:hover > button,
+.travel-banner > button:focus-visible {
   opacity: 1;
 }
 
 @media (hover: none) {
-  .travel-toggle { opacity: 1; }
+  .travel-banner > button { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
