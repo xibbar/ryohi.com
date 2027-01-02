@@ -21,75 +21,73 @@
   <% end %>
   <button type="button" class="travel-toggle" hidden></button>
 </div>
-<p>
-<div class="card">
-  <h3 class="card-header" style="padding:20px 0;">
-    <span class="release_note "><%=t '.release_note' %></span>
-  </h3>
-  <div class="card-body">
+
+<div class="travel-guide">
+  <section>
+    <h2><%= t '.headline' %></h2>
+    <p><%= t '.overview' %></p>
+    <ol class="travel-steps">
+      <% t('.steps').each do |step| %>
+        <li>
+          <h3><%= step[:title] %></h3>
+          <p><%= step[:body] %></p>
+        </li>
+      <% end %>
+    </ol>
+  </section>
+
+  <section class="travel-pricing">
+    <div>
+      <h2><%= t '.pricing' %></h2>
+      <p><strong><%= t '.free' %></strong><br><%= t '.paid' %></p>
+      <%= link_to t('.signup'), new_user_path, class: 'btn btn-primary px-4 py-2', id: 'signup_btn' %>
+    </div>
+    <div>
+      <table class="w-100">
+        <caption class="caption-top pt-0"><%= t '.fee_label' %></caption>
+        <% t('.fees').each do |people, fee| %>
+          <tr><th scope="row"><%= people %></th><td><%= fee %></td></tr>
+        <% end %>
+      </table>
+      <p class="small mt-2"><%= t '.inquiry' %> <%= mail_to 'xibbar@gmail.com' %></p>
+    </div>
+  </section>
+
+  <div class="travel-reading">
+    <section>
+      <h2><%= t '.rules' %></h2>
+      <p><%= t '.example' %></p>
+      <p><%= t '.records' %></p>
+      <%= link_to t('.sample'), download_ryohikitei_path, target: '_blank', rel: 'noopener', id: 'ryohikitei' %>
+    </section>
+
+    <section>
+      <h2><%= t '.story' %></h2>
+      <% %w[author background problem solution sharing feedback].each do |paragraph| %>
+        <p><%= t ".#{paragraph}" %></p>
+      <% end %>
+    </section>
+  </div>
+
+  <div class="travel-links">
+    <section>
+      <h2><%= t '.contact' %></h2>
+      <p><%= t '.support' %></p>
+      <%= link_to t('.facebook'), 'https://www.facebook.com/ryohicom/', target: '_blank', rel: 'noopener' %>
+      <div class="fb-like d-block mt-2" data-href="https://www.facebook.com/ryohicom/" data-layout="button_count" data-action="like" data-size="small" data-share="true"></div>
+    </section>
+    <section>
+      <h2><%= t '.developers' %></h2>
+      <p><%= t '.source' %></p>
+      <%= link_to t('.github'), 'https://github.com/xibbar/ryohi.com', target: '_blank', rel: 'noopener' %>
+    </section>
+  </div>
+
+  <details class="border-top pt-3">
+    <summary class="fw-bold"><%= t '.release_note' %></summary>
     <% Setting.release_notes.each do |note| %>
-      <h6><span class="text-bg-secondary rounded" style="padding:3px 2px;"><%= note[:date] %></span> ver.<%= note[:version] %></h6>
+      <div class="mt-3 small text-secondary"><%= note[:date] %> · ver.<%= note[:version] %></div>
       <p><%= note[:description] %></p>
     <% end %>
-  </div>
+  </details>
 </div>
-</p>
-
-<p />
-
-<h3 class='text-explain'><%=t '.title1' %></h3>
-<p><%= enter_convert t('.explain1') %></p>
-
-<h3 class='text-explain'><%=t '.title2' %></h3>
-<p><%= enter_convert t('.explain2') %></p>
-
-<h3 class='text-explain'><%=t '.title3' %></h3>
-<p><%= enter_convert t('.explain3') %></p>
-<p>
-<%= link_to t('.ryohikitei_sample'),  download_ryohikitei_path, target: '_blank', class: 'btn ', id: 'ryohikitei' %>
-</p>
-<p><%= enter_convert t('.explain4') %></p>
-
-<h3 class='text-explain'><%=t '.title4' %></h3>
-<p><%= enter_convert t('.explain5') %></p>
-
-<h3 class='text-explain'><%=t '.title5' %></h3>
-<p>
-  <%= enter_convert t('.explain6') %>
-  <ul>
-    <li><%=t '.item1' %></li>
-    <li><%=t '.item2' %></li>
-  </ul>
-  <%= enter_convert t('.explain7') %>
-</p>
-
-<h3 class='text-explain'><%=t '.title6' %></h3>
-<ul>
-  <li><%=t '.item3' %></li>
-  <li><%=t '.item4' %></li>
-  <li><%=t '.item5' %></li>
-  <li><%=t '.item6' %></li>
-</ul>
-
-<h3 class='text-explain'><%=t '.title7' %></h3>
-<p><%= enter_convert t('.explain8') %></p>
-
-<h3 class='text-explain'><%=t '.title8' %></h3>
-<p><%= enter_convert t('.explain9') %></p>
-
-<h3 class='text-explain'><%=t '.title9' %></h3>
-<p><%= enter_convert t('.explain10') %></p>
-
-<div class="text-end">
-  <%= link_to(new_user_path, class: 'btn btn-lg', id: 'signup_btn'){t('button.account_new')} %>
-</div>
-
-<h2 class='text-yellow700 mt-3'><%=t '.title10' %></h2>
-<p><%= enter_convert t('.explain11') %></p>
-<%= link_to t('.to_facebook'), 'https://www.facebook.com/ryohicom/', class: 'btn btn-success btn-sm', roll: 'button', target: '_blank' %>
-<div class="fb-like" data-href="https://www.facebook.com/ryohicom/" data-layout="standard" data-action="like" data-size="small" data-show-faces="true" data-share="true"></div>
-
-<h2 class='text-yellow700 mt-3'><%=t '.title11' %></h2>
-<p><%= enter_convert t('.explain12') %></p>
-
-<%= link_to t('.to_site'), 'https://github.com/xibbar/ryohi.com', class: 'btn btn-warning btn-sm', roll: 'button', target: '_blank' %>

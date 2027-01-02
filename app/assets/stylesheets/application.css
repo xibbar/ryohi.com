@@ -3,21 +3,83 @@
  *= require_self
  */
 
-#ryohikitei {
-  background-color: #6edff6;
+.travel-guide {
+  max-width: 64rem;
+  margin: 2rem auto;
+  line-height: 1.85;
+  color: #263c50;
+  line-break: strict;
+  text-wrap: pretty;
 }
 
-.text-explain {
-  color: var(--bs-info-text-emphasis);
+.travel-guide h2,
+.travel-guide h3 {
+  color: #123852;
+  font-weight: 700;
+  line-height: 1.5;
+  font-size: 1.15rem;
 }
 
-.text-yellow700{
-  color: var(--bs-warning-text-emphasis);
+.travel-guide h2 {
+  font-size: clamp(1.3rem, 2.3vw, 1.65rem);
 }
 
-#signup_btn {
-  color: white;
-  background-color: #3d8bfd;
+.travel-guide p:last-child { margin-bottom: 0; }
+
+.travel-steps,
+.travel-pricing,
+.travel-links {
+  display: grid;
+  gap: 1.5rem;
+  margin: 2rem 0;
+}
+
+.travel-steps {
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.travel-steps li {
+  border-top: 2px solid #64b6b3;
+  padding-top: .75rem;
+  counter-increment: step;
+}
+
+.travel-steps h3::before {
+  content: counter(step, decimal-leading-zero);
+  color: #087570;
+  margin-right: .65rem;
+  font-size: 1rem;
+}
+
+.travel-pricing {
+  background: #edf6f8;
+  padding: clamp(1rem, 3vw, 2rem);
+  border-radius: .75rem;
+}
+
+.travel-pricing tr { border-bottom: 1px solid #c6dce2; }
+.travel-pricing th { font-weight: normal; }
+.travel-pricing td { text-align: right; font-weight: bold; }
+.travel-pricing caption { color: #38536b; font-size: .9rem; }
+
+.travel-reading {
+  max-width: 42rem;
+  margin: 3rem auto;
+  line-height: 2;
+}
+
+.travel-reading section + section,
+.travel-links {
+  border-top: 1px solid #d6e3e8;
+  margin-top: 2.5rem;
+  padding-top: 2.5rem;
+}
+
+@media (min-width: 768px) {
+  .travel-pricing, .travel-links { grid-template-columns: 1fr 1fr; }
+  .travel-steps { grid-template-columns: repeat(3, 1fr); }
 }
 
 .navbar-nav li {
@@ -26,10 +88,6 @@
 
 .navbar-nav li.active {
   background-color: var(--bs-gray-300);
-}
-
-.release_note {
-  color: #ca6510;
 }
 
 .print-off {
